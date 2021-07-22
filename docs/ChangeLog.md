@@ -10,6 +10,13 @@
 =======
 - Fix an issue that could cause friendly error messages to display 'unknown type'.
 - The stack list passed to `handle_lagging_task()` now actually includes the verb that was causing the lag, rather than just the verb(s) that called it.
+<<<<<<< HEAD
+=======
+- Detect 32-bit architectures and set the ONLY_32_BITS option appropriately.
+- Fix a bug that would cause `file_read()` to over-read if the number of bytes specified was larger than the buffer.
+- Fix a (rare) crash in the lag profiler.
+- Fix an issue where threaded SQLite calls could set the number of locks incorrectly, which would allow a connection to be closed while it was still doing work.
+>>>>>>> 6096ab32... Make SQLite locks thread-safe.
 
 >>>>>>> 88cb3415 (Include the end of the stack list when passing to 'handle_lagging_task')
 ### New Features
