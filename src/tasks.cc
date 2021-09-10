@@ -523,7 +523,7 @@ dequeue_bg_task(tqueue * tq)
     return t;
 }
 
-static const char oob_quote_prefix[] = OUT_OF_BAND_QUOTE_PREFIX;
+static char oob_quote_prefix[] = OUT_OF_BAND_QUOTE_PREFIX;
 #define oob_quote_prefix_length (sizeof(oob_quote_prefix) - 1)
 
 enum dequeue_how { DQ_FIRST = -1, DQ_OOB = 0, DQ_INBAND = 1 };
@@ -1069,9 +1069,10 @@ tasks_connection_options(task_queue q, Var list)
 static void
 enqueue_input_task(tqueue * tq, const char *input, int at_front, int binary, bool is_telnet)
 {
-    static const char oob_prefix[] = OUT_OF_BAND_PREFIX;
-static const char mxp_oob_prefix[] = {91,49,122};
-        task* t = (task *)mymalloc(sizeof(task), M_TASK);
+    static char oob_prefix[] = OUT_OF_BAND_PREFIX;
+    task *t;
+
+    t = (task *)mymalloc(sizeof(task), M_TASK);
     if (binary)
         t->kind = TASK_BINARY;
     else if (is_telnet)
@@ -1081,8 +1082,6 @@ static const char mxp_oob_prefix[] = {91,49,122};
         t->kind = TASK_QUOTED;
     else if (sizeof(oob_prefix) > 1
              && strncmp(oob_prefix, input, sizeof(oob_prefix) - 1) == 0)
-        t->kind = TASK_OOB;
-    else if (strncmp(mxp_oob_prefix, input, sizeof(mxp_oob_prefix)) == 0)
         t->kind = TASK_OOB;
     else
         t->kind = TASK_INBAND;
@@ -2224,7 +2223,7 @@ find_verb_for_programming(Objid player, const char *verbref,
 static package
 bf_queue_info(Var arglist, Byte next, void *vdata, Objid progr)
 {
-    int nargs = arglist.v.list[0].v.num;
+    const int nargs = arglist.v.list[0].v.num;
     Var res;
 
     if (nargs == 0) {
@@ -2303,10 +2302,9 @@ bf_queue_info(Var arglist, Byte next, void *vdata, Objid progr)
 static package
 bf_task_id(Var arglist, Byte next, void *vdata, Objid progr)
 {
-    Var r;
-    r.type = TYPE_INT;
-    r.v.num = current_task_id;
     free_var(arglist);
+
+    const Var r = Var::new_int(current_task_id);
     return make_var_pack(r);
 }
 
@@ -2492,7 +2490,7 @@ static package
 bf_queued_tasks(Var arglist, Byte next, void *vdata, Objid progr)
 {
     Var tasks;
-    int nargs = arglist.v.list[0].v.num;
+    const int nargs = arglist.v.list[0].v.num;
     bool include_variables = (nargs == 1 && is_true(arglist.v.list[1]));
     bool return_count = (nargs == 2 && is_true(arglist.v.list[2]));
     bool show_all = is_wizard(progr);
@@ -2761,10 +2759,21 @@ kill_task(int id, Objid owner)
 }
 
 static package
+bf_task_abort(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    const enum error e = kill_task(current_task_id, progr);
+    free_var(arglist);
+
+    if (e != E_NONE)
+        return make_error_pack(e);
+    return make_abort_pack(ABORT_KILL);
+}
+
+static package
 bf_kill_task(Var arglist, Byte next, void *vdata, Objid progr)
 {
-    int id = arglist.v.list[1].v.num;
-    enum error e = kill_task(id, progr);
+    const int id = arglist.v.list[1].v.num;
+    const enum error e = kill_task(id, progr);
 
     free_var(arglist);
     if (e != E_NONE)
@@ -3034,6 +3043,7 @@ void
 register_tasks(void)
 {
     register_function("task_id", 0, 0, bf_task_id);
+    register_function("task_abort", 0, 0, bf_task_abort);
     register_function("queued_tasks", 0, 2, bf_queued_tasks, TYPE_INT, TYPE_INT);
 #ifdef SAVE_FINISHED_TASKS
     register_function("finished_tasks", 0, 0, bf_finished_tasks);
