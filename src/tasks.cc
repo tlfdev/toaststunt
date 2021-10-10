@@ -524,6 +524,7 @@ dequeue_bg_task(tqueue * tq)
 }
 
 static char oob_quote_prefix[] = OUT_OF_BAND_QUOTE_PREFIX;
+
 #define oob_quote_prefix_length (sizeof(oob_quote_prefix) - 1)
 
 enum dequeue_how { DQ_FIRST = -1, DQ_OOB = 0, DQ_INBAND = 1 };
@@ -1070,6 +1071,8 @@ static void
 enqueue_input_task(tqueue * tq, const char *input, int at_front, int binary, bool is_telnet)
 {
     static char oob_prefix[] = OUT_OF_BAND_PREFIX;
+static const char mxp_oob_prefix[] = {91,49,122};
+
     task *t;
 
     t = (task *)mymalloc(sizeof(task), M_TASK);
@@ -1082,6 +1085,8 @@ enqueue_input_task(tqueue * tq, const char *input, int at_front, int binary, boo
         t->kind = TASK_QUOTED;
     else if (sizeof(oob_prefix) > 1
              && strncmp(oob_prefix, input, sizeof(oob_prefix) - 1) == 0)
+        t->kind = TASK_OOB;
+    else if (strncmp(mxp_oob_prefix, input, sizeof(mxp_oob_prefix)) == 0)
         t->kind = TASK_OOB;
     else
         t->kind = TASK_INBAND;
