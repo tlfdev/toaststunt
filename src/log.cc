@@ -78,7 +78,7 @@ do_log(const int severity, const char *fmt, va_list args)
 
     if (log_file) {
         nowstr = ctime(&log_prev);
-        nowstr[19] = '\0';      /* kill the year and newline at the end */
+        nowstr[24] = '\0';      /* kill newline at the end */
         nowstr = nowstr + 4;    /* skip the day of week */
         f = log_file;
     } else {
