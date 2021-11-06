@@ -165,7 +165,7 @@ free_state(State state)
     myfree(state.loops, M_CODE_GEN);
 }
 
-static void
+static inline void
 emit_byte(Byte b, State * state)
 {
     if (state->num_bytes == state->max_bytes) {
