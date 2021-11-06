@@ -253,8 +253,8 @@ add_literal(Var v, State * state)
 {
     GState *gstate = state->gstate;
     Var *literals = gstate->literals;
-    unsigned i;
 
+    unsigned i = 0;
     for (i = 0; i < gstate->num_literals; i++)
         if (v.type == literals[i].type  /* no int/float coercion here */
                 && equality(v, literals[i], 1))
@@ -333,10 +333,10 @@ add_var_ref(unsigned slot, State * state)
     state->gstate->total_var_refs++;
 }
 
-static int
+static inline int
 add_linked_label(int next, State * state)
 {
-    int label = add_linked_fixup(FIXUP_LABEL, 0, next, state);
+    const int label = add_linked_fixup(FIXUP_LABEL, 0, next, state);
 
     state->num_labels++;
     return label;
@@ -369,7 +369,7 @@ add_pseudo_label(unsigned value, State * state)
 static int
 add_known_label(Fixup f, State * state)
 {
-    int label = add_known_fixup(f, state);
+    const int label = add_known_fixup(f, state);
 
     state->num_labels++;
     return label;
@@ -399,7 +399,7 @@ capture_label(State * state)
 static void
 define_label(int label, State * state)
 {
-    unsigned value = state->num_bytes;
+    const unsigned value = state->num_bytes;
 
     while (label != -1) {
         Fixup *fixup = &(state->fixups[label]);
@@ -445,7 +445,7 @@ save_stack_top(State * state)
 }
 
 static unsigned
-saved_stack_top(State * state)
+saved_stack_top(const State * state)
 {
     return state->saved_stack;
 }
@@ -489,7 +489,6 @@ exit_loop(State * state)
 {
     return state->loops[--state->num_loops].bottom_label;
 }
-
 
 static void
 emit_call_verb_op(Opcode op, State * state)
@@ -539,13 +538,14 @@ generate_map_list(Map_List *mappings, State *state)
 }
 
 static void
-generate_arg_list(Arg_List * args, State * state)
+generate_arg_list(const Arg_List * args, State * state)
 {
     if (!args) {
         emit_byte(OP_MAKE_EMPTY_LIST, state);
         push_stack(1, state);
     } else {
-        Opcode normal_op = OP_MAKE_SINGLETON_LIST, splice_op = OP_CHECK_LIST_FOR_SPLICE;
+        Opcode normal_op = OP_MAKE_SINGLETON_LIST;
+        Opcode splice_op = OP_CHECK_LIST_FOR_SPLICE;
         unsigned pop = 0;
 
         for (; args; args = args->next) {
@@ -562,7 +562,7 @@ generate_arg_list(Arg_List * args, State * state)
 static void
 push_lvalue(Expr * expr, int indexed_above, State * state)
 {
-    unsigned old;
+    unsigned old = 0;
 
     switch (expr->kind) {
         case EXPR_RANGE:
@@ -618,9 +618,7 @@ generate_expr(Expr * expr, State * state)
     switch (expr->kind) {
         case EXPR_VAR:
         {
-            Var v;
-
-            v = expr->e.var;
+            const Var v = expr->e.var;
             if (v.type == TYPE_INT && IN_OPTIM_NUM_RANGE(v.v.num))
                 emit_byte(OPTIM_NUM_TO_OPCODE(v.v.num), state);
             else {
@@ -637,11 +635,9 @@ generate_expr(Expr * expr, State * state)
         case EXPR_AND:
         case EXPR_OR:
         {
-            int end_label;
-
             generate_expr(expr->e.bin.lhs, state);
             emit_byte(expr->kind == EXPR_AND ? OP_AND : OP_OR, state);
-            end_label = add_label(state);
+            const auto end_label = add_label(state);
             pop_stack(1, state);
             generate_expr(expr->e.bin.rhs, state);
             define_label(end_label, state);
@@ -760,10 +756,8 @@ generate_expr(Expr * expr, State * state)
         break;
         case EXPR_INDEX:
         {
-            unsigned old;
-
             generate_expr(expr->e.bin.lhs, state);
-            old = save_stack_top(state);
+            const auto old = save_stack_top(state);
             generate_expr(expr->e.bin.rhs, state);
             restore_stack_top(old, state);
             emit_byte(OP_REF, state);
@@ -772,10 +766,8 @@ generate_expr(Expr * expr, State * state)
         break;
         case EXPR_RANGE:
         {
-            unsigned old;
-
             generate_expr(expr->e.range.base, state);
-            old = save_stack_top(state);
+            const auto old = save_stack_top(state);
             generate_expr(expr->e.range.from, state);
             generate_expr(expr->e.range.to, state);
             restore_stack_top(old, state);
@@ -785,7 +777,7 @@ generate_expr(Expr * expr, State * state)
         break;
         case EXPR_FIRST:
         {
-            unsigned saved = saved_stack_top(state);
+            const unsigned saved = saved_stack_top(state);
 
             if (saved != UINT_MAX) {
                 emit_extended_byte(EOP_FIRST, state);
@@ -797,7 +789,7 @@ generate_expr(Expr * expr, State * state)
         break;
         case EXPR_LAST:
         {
-            unsigned saved = saved_stack_top(state);
+            const unsigned saved = saved_stack_top(state);
 
             if (saved != UINT_MAX) {
                 emit_extended_byte(EOP_LAST, state);
@@ -827,15 +819,13 @@ generate_expr(Expr * expr, State * state)
             break;
         case EXPR_COND:
         {
-            int else_label, end_label;
-
             generate_expr(expr->e.cond.condition, state);
             emit_byte(OP_IF_QUES, state);
-            else_label = add_label(state);
+            const auto else_label = add_label(state);
             pop_stack(1, state);
             generate_expr(expr->e.cond.consequent, state);
             emit_byte(OP_JUMP, state);
-            end_label = add_label(state);
+            const auto end_label = add_label(state);
             pop_stack(1, state);
             define_label(else_label, state);
             generate_expr(expr->e.cond.alternate, state);
@@ -848,7 +838,6 @@ generate_expr(Expr * expr, State * state)
 
             if (e->kind == EXPR_SCATTER) {
                 int nargs = 0, nreq = 0, rest = -1;
-                unsigned done;
                 Scatter *sc;
 
                 generate_expr(expr->e.bin.rhs, state);
@@ -874,7 +863,7 @@ generate_expr(Expr * expr, State * state)
                     else
                         sc->label = add_label(state);
                 }
-                done = add_label(state);
+                const auto done = add_label(state);
                 for (sc = e->e.scatter; sc; sc = sc->next)
                     if (sc->kind == SCAT_OPTIONAL && sc->expr) {
                         define_label(sc->label, state);
