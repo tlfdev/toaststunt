@@ -58,7 +58,7 @@
  * stats and debugging information while the server is running.
  */
 
-#define LOG_GC_STATS */
+#define LOG_GC_STATS 
 
 /******************************************************************************
  * The server normally forks a separate process to make database checkpoints;
@@ -130,7 +130,7 @@
 #define DEFAULT_FG_SECONDS       5
 #define DEFAULT_BG_SECONDS       3
 
-#define DEFAULT_LAG_THRESHOLD    3.0
+#define DEFAULT_LAG_THRESHOLD    2.0
 
 /******************************************************************************
  * DEFAULT_PORT is the TCP port number on which the server listenes when no
@@ -226,7 +226,7 @@
 #define MAX_QUEUED_OUTPUT         65536
 #define MAX_QUEUED_INPUT          MAX_QUEUED_OUTPUT
 #define MAX_LINE_BYTES            65536
-#define DEFAULT_CONNECT_TIMEOUT   150
+#define DEFAULT_CONNECT_TIMEOUT   90
 
 /* In order to avoid weirdness from these limits being set too small,
  * we impose the following (arbitrary) respective minimum values.
@@ -402,8 +402,8 @@
  */
 
 #define FILE_SUBDIR "files/"
-#define FILE_IO_BUFFER_LENGTH 4096
-#define FILE_IO_MAX_FILES     64
+#define FILE_IO_BUFFER_LENGTH 8192
+#define FILE_IO_MAX_FILES     128
 
 /******************************************************************************
  * Enable log output colorization.
@@ -468,7 +468,7 @@
  * (and possibly memory intensive).
  ******************************************************************************
 */
-/*#define INCLUDE_RT_VARS*/
+#define INCLUDE_RT_VARS
 
 /******************************************************************************
  * The server supports 64-bit integers. If you don't want the added memory usage
@@ -512,7 +512,7 @@
  ******************************************************************************
  */
 
-#define TOTAL_BACKGROUND_THREADS    4
+#define TOTAL_BACKGROUND_THREADS    8
 #define DEFAULT_THREAD_MODE         true
 
 /**
