@@ -5,6 +5,7 @@
 #include "list.h" //listappend, etc
 #include "utils.h" //free_var plus many others
 
+#ifndef NO_VCL_BUILTINS
 #define VCL_NAMESPACE VCL
 #include "dependencies/vectorclass/vectorclass.h"
 #include "dependencies/vectorclass/vectormath_trig.h"
@@ -574,9 +575,11 @@ bf_vec3_atanh(Var arglist, Byte next, void *vdata, Objid progr)
 
     return make_var_pack(resultsList);
 }
+#endif
 
 void register_vcl_extensions()
 {
+#ifndef NO_VCL_BUILTINS
     register_function("vector3_exponent", 1, 1, bf_vec3_exponent, TYPE_LIST);
     register_function("vector3_fraction", 1, 1, bf_vec3_fraction, TYPE_LIST);
     register_function("vector3_pow", 2, 2, bf_vec3_pow, TYPE_LIST, TYPE_ANY);
@@ -601,4 +604,5 @@ void register_vcl_extensions()
     register_function("vector3_asinh", 1, 1, bf_vec3_asinh, TYPE_LIST);
     register_function("vector3_acosh", 1, 1, bf_vec3_acosh, TYPE_LIST);
     register_function("vector3_atanh", 1, 1, bf_vec3_atanh, TYPE_LIST);
+#endif
 }

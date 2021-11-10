@@ -515,6 +515,11 @@
 #define TOTAL_BACKGROUND_THREADS    4
 #define DEFAULT_THREAD_MODE         true
 
+/**
+*Prevent VCL builtins.
+*/
+#define NO_VCL_BUILTINS
+
 /******************************************************************************
  * By default, the server will resolve DNS hostnames from IP addresses for all
  * connections. If you intend to use in-database threaded DNS lookups, or just
