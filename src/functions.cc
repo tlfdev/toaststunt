@@ -471,13 +471,18 @@ make_float_pack(double v)
 
 
 static Var
-function_description(int i)
+function_description(const int i)
 {
+    static const Var key_name = str_dup_to_var("name");
+    static const Var key_minargs = str_dup_to_var("minargs");
+    static const Var key_maxargs = str_dup_to_var("maxargs");
+    static const Var key_arguments = str_dup_to_var("arguments");
+
     const auto entry = bf_table[i];
     Var r = new_map();
-    r = mapinsert(r, str_dup_to_var("name"), str_dup_to_var(entry.name));
-    r = mapinsert(r, str_dup_to_var("minargs"), Var::new_int(entry.minargs));
-       r = mapinsert(r, str_dup_to_var("maxargs"), Var::new_int(entry.maxargs));
+    r = mapinsert(r, var_ref(key_name), str_dup_to_var(entry.name));
+    r = mapinsert(r, var_ref(key_minargs), Var::new_int(entry.minargs));
+       r = mapinsert(r, var_ref(key_maxargs), Var::new_int(entry.maxargs));
     const int nargs = entry.maxargs == -1 ? entry.minargs : entry.maxargs;
     Var args = new_list(nargs);
     for (int j = 0; j < nargs; j++) {
@@ -485,7 +490,7 @@ function_description(int i)
         args.v.list[j + 1].type = TYPE_INT;
         args.v.list[j + 1].v.num = proto < 0 ? proto : (proto & TYPE_DB_MASK);
     }
-    r = mapinsert(r, str_dup_to_var("arguments"), args);
+    r = mapinsert(r, var_ref(key_arguments), args);
     return r;
 }
 

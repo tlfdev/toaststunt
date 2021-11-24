@@ -537,6 +537,10 @@ exec_complete(pid_t pid, int code)
 void
 deal_with_child_exit()
 {
+    static const Var key_code = str_dup_to_var("code");
+    static const Var key_stdout = str_dup_to_var("stdout");
+    static const Var key_stderr = str_dup_to_var("stderr");
+    
     if (!sigchild_interrupt)
         return;
 
@@ -551,11 +555,11 @@ deal_with_child_exit()
         if (tw && TWS_STOP == tw->status) {
             Var v;
             v = new_map();
-            v=mapinsert(v, str_dup_to_var("code"), Var::new_int(tw->code));
+            v=mapinsert(v, var_ref(key_code), Var::new_int(tw->code));
             stdout_readable(tw->fout, tw);
-            v=mapinsert(v, str_dup_to_var("stdout"), str_dup_to_var(reset_stream(tw->sout)));
+            v=mapinsert(v, var_ref(key_stdout), str_dup_to_var(reset_stream(tw->sout)));
             stderr_readable(tw->ferr, tw);
-            v=mapinsert(v, str_dup_to_var("stderr"), str_dup_to_var(reset_stream(tw->serr)));
+            v=mapinsert(v, var_ref(key_stderr), str_dup_to_var(reset_stream(tw->serr)));
 
             resume_task(tw->the_vm, v);
         }

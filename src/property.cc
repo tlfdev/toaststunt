@@ -65,9 +65,11 @@ bf_properties(Var arglist, Byte next, void *vdata, Objid progr)
 static package
 bf_prop_info(Var arglist, Byte next, void *vdata, Objid progr)
 {   /* (object, prop-name) */
+    static const Var key_owner = str_dup_to_var("owner");
+    static const Var key_permissions = str_dup_to_var("permissions");
+
     const Var obj = arglist.v.list[1];
     const char *pname = arglist.v.list[2].v.str;
-    Var r;
     char perms[4], *s;
 
     if (!obj.is_object()) {
@@ -86,8 +88,8 @@ bf_prop_info(Var arglist, Byte next, void *vdata, Objid progr)
     else if (!db_property_allows(h, progr, PF_READ))
         return make_error_pack(E_PERM);
 
-    r = new_map();
-    r = mapinsert(r, str_dup_to_var("owner"), Var::new_obj(db_property_owner(h)));
+    Var r = new_map();
+    r = mapinsert(r, var_ref(key_owner), Var::new_obj(db_property_owner(h)));
     s = perms;
     const auto flags = db_property_flags(h);
     if (flags & PF_READ)
@@ -97,7 +99,7 @@ bf_prop_info(Var arglist, Byte next, void *vdata, Objid progr)
     if (flags & PF_CHOWN)
         *s++ = 'c';
     *s = '\0';
-    r = mapinsert(r, str_dup_to_var("permissions"), str_dup_to_var(perms));
+    r = mapinsert(r, var_ref(key_permissions), str_dup_to_var(perms));
 
     return make_var_pack(r);
 }

@@ -457,6 +457,12 @@ static Var
 make_stack_list(activation * stack, int start, int end, int include_end,
                 int root_vector, int line_numbers_too, int include_variables, Objid progr)
 {
+    static const Var key_name = str_dup_to_var("name");
+    static const Var key_type = str_dup_to_var("type");
+    static const Var key_vloc = str_dup_to_var("vloc");
+    static const Var key_line = str_dup_to_var("line");
+    static const Var key_variables = str_dup_to_var("variables");
+    
     Var r, rt_vars;
     int count = 0, listlen = 5, i, j, k;
 
@@ -479,36 +485,36 @@ make_stack_list(activation * stack, int start, int end, int include_end,
 
         if (include_end || i != end) {
             v = new_map();
-            v = mapinsert(v, str_dup_to_var("this"), anonymizing_var_ref(stack[i]._this, progr));
-            v = mapinsert(v, str_dup_to_var("name"), str_ref_to_var(stack[i].verb));
-            v=mapinsert(v, str_dup_to_var("type"), str_dup_to_var("verb"));
-            v = mapinsert(v, str_dup_to_var("programmer"), Var::new_obj(stack[i].progr));
-            v = mapinsert(v, str_dup_to_var("vloc"), anonymizing_var_ref(stack[i].vloc, progr));
-            v = mapinsert(v, str_dup_to_var("player"), Var::new_obj(stack[i].player));
+            v = mapinsert(v, var_ref(map_this), anonymizing_var_ref(stack[i]._this, progr));
+            v = mapinsert(v, var_ref(key_name), str_ref_to_var(stack[i].verb));
+            v=mapinsert(v, var_ref(key_type), str_dup_to_var("verb"));
+            v = mapinsert(v, var_ref(map_programmer), Var::new_obj(stack[i].progr));
+            v = mapinsert(v, var_ref(key_vloc), anonymizing_var_ref(stack[i].vloc, progr));
+            v = mapinsert(v, var_ref(map_player), Var::new_obj(stack[i].player));
             if (line_numbers_too) {
-                v = mapinsert(v, str_dup_to_var("line"), Var::new_int(find_line_number(stack[i].prog,
+                v = mapinsert(v, var_ref(key_line), Var::new_int(find_line_number(stack[i].prog,
                         (i == 0 ? root_vector
                          : MAIN_VECTOR),
                         stack[i].error_pc)));
             }
             if (include_variables) {
-                v = mapinsert(v, str_dup_to_var("variables"), make_rt_var_map(stack[i].rt_env, stack[i].prog->var_names, stack[i].prog->num_var_names));
+                v = mapinsert(v, var_ref(key_variables), make_rt_var_map(stack[i].rt_env, stack[i].prog->var_names, stack[i].prog->num_var_names));
             }
             r.v.list[j++] =  v;
         }
         if (i != start && stack[i].bi_func_pc) {
             v = new_map();
-            v = mapinsert(v, str_dup_to_var("this"), Var::new_obj(NOTHING));
-            v=mapinsert(v, str_dup_to_var("type"), str_dup_to_var("builtin"));
-            v = mapinsert(v, str_dup_to_var("name"), str_dup_to_var(name_func_by_num(stack[i].bi_func_id)));
-            v = mapinsert(v, str_dup_to_var("programmer"), Var::new_obj(NOTHING));
-v = mapinsert(v, str_dup_to_var("vloc"), Var::new_obj(NOTHING));
-            v = mapinsert(v, str_dup_to_var("player"), Var::new_obj(stack[i].player));
+            v = mapinsert(v, var_ref(map_this), Var::new_obj(NOTHING));
+            v=mapinsert(v, var_ref(key_type), str_dup_to_var("builtin"));
+            v = mapinsert(v, var_ref(key_name), str_dup_to_var(name_func_by_num(stack[i].bi_func_id)));
+            v = mapinsert(v, var_ref(map_programmer), Var::new_obj(NOTHING));
+            v = mapinsert(v, var_ref(key_vloc), Var::new_obj(NOTHING));
+            v = mapinsert(v, var_ref(map_player), Var::new_obj(stack[i].player));
             if (line_numbers_too) {
-                v = mapinsert(v, str_dup_to_var("line"), Var::new_int(stack[i].bi_func_pc));
+                v = mapinsert(v, var_ref(key_line), Var::new_int(stack[i].bi_func_pc));
             }
             if (include_variables) {
-                v = mapinsert(v, str_dup_to_var("variables"), make_rt_var_map(stack[i].rt_env, stack[i].prog->var_names, stack[i].prog->num_var_names));
+                v = mapinsert(v, var_ref(key_variables), make_rt_var_map(stack[i].rt_env, stack[i].prog->var_names, stack[i].prog->num_var_names));
             }
             r.v.list[j++] =  v;
         }

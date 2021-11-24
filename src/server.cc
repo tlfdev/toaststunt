@@ -2063,6 +2063,12 @@ bf_reset_max_object(Var arglist, Byte next, void *vdata, Objid progr)
 static package
 bf_memory_usage(Var arglist, Byte next, void *vdata, Objid progr)
 {
+    static const Var key_size = str_dup_to_var("size");
+    static const Var key_resident = str_dup_to_var("resident");
+    static const Var key_shared = str_dup_to_var("shared");
+    static const Var key_text = str_dup_to_var("text");
+    static const Var key_data = str_dup_to_var("data");
+
     // LINUX: Values are returned in pages. To get KB, multiply by 4.
     // macOS: The only value available is the resident set size, which is returned in bytes.
     free_var(arglist);
@@ -2094,11 +2100,11 @@ bf_memory_usage(Var arglist, Byte next, void *vdata, Objid progr)
 #endif
 
     Var s = new_map();
-    s = mapinsert(s, str_dup_to_var("size"), Var::new_float(size));
-       s = mapinsert(s, str_dup_to_var("resident"), Var::new_float(resident));
-    s = mapinsert(s, str_dup_to_var("shared"), Var::new_float(share));
-    s = mapinsert(s, str_dup_to_var("text"), Var::new_float(text));
-    s = mapinsert(s, str_dup_to_var("data"), Var::new_float(data));
+    s = mapinsert(s, var_ref(key_size), Var::new_float(size));
+       s = mapinsert(s, var_ref(key_resident), Var::new_float(resident));
+    s = mapinsert(s, var_ref(key_shared), Var::new_float(share));
+    s = mapinsert(s, var_ref(key_text), Var::new_float(text));
+    s = mapinsert(s, var_ref(key_data), Var::new_float(data));
 
     return make_var_pack(s);
 }
@@ -2109,7 +2115,18 @@ bf_memory_usage(Var arglist, Byte next, void *vdata, Objid progr)
 static package
 bf_usage(Var arglist, Byte next, void *vdata, Objid progr)
 {
+    static const Var key_utime = str_dup_to_var("utime");
+    static const Var key_stime = str_dup_to_var("stime");
+    static const Var key_reclaims = str_dup_to_var("reclaims");
+    static const Var key_faults = str_dup_to_var("faults");
+    static const Var key_blocked_input_ops = str_dup_to_var("blocked_input_ops");
+    static const Var key_blocked_output_ops = str_dup_to_var("blocked_output_ops");
+    static const Var key_voluntary_switches = str_dup_to_var("voluntary_switches");
+    static const Var key_involuntary_switches = str_dup_to_var("involuntary_switches");
+    static const Var key_signals = str_dup_to_var("signals");
+    static const Var loadavg = str_dup_to_var("loadavg");
     free_var(arglist);
+
     if (!is_wizard(progr))
         return make_error_pack(E_PERM);
 
@@ -2141,15 +2158,15 @@ bf_usage(Var arglist, Byte next, void *vdata, Objid progr)
     struct rusage usage;
     getrusage(RUSAGE_SELF, &usage);
 
-    r = mapinsert(r, str_dup_to_var("utime"), Var::new_float((double)usage.ru_utime.tv_sec + (double)usage.ru_utime.tv_usec / CLOCKS_PER_SEC));
-    r = mapinsert(r, str_dup_to_var("stime"), Var::new_float((double)usage.ru_stime.tv_sec + (double)usage.ru_stime.tv_usec / CLOCKS_PER_SEC));
-    r = mapinsert(r, str_dup_to_var("reclaims"), Var::new_int(usage.ru_minflt));
-    r = mapinsert(r, str_dup_to_var("faults"), Var::new_int(usage.ru_majflt));
-    r = mapinsert(r, str_dup_to_var("blocked_input_ops"), Var::new_int(usage.ru_inblock));
-    r = mapinsert(r, str_dup_to_var("blocked_output_ops"), Var::new_int(usage.ru_oublock));
-    r = mapinsert(r, str_dup_to_var("voluntary_switches"), Var::new_int(usage.ru_nvcsw));
-    r = mapinsert(r, str_dup_to_var("involuntary_switches"), Var::new_int(usage.ru_nivcsw));
-    r = mapinsert(r, str_dup_to_var("signals"), Var::new_int(usage.ru_nsignals));
+    r = mapinsert(r, var_ref(key_utime), Var::new_float((double)usage.ru_utime.tv_sec + (double)usage.ru_utime.tv_usec / CLOCKS_PER_SEC));
+    r = mapinsert(r, var_ref(key_stime), Var::new_float((double)usage.ru_stime.tv_sec + (double)usage.ru_stime.tv_usec / CLOCKS_PER_SEC));
+    r = mapinsert(r, var_ref(key_reclaims), Var::new_int(usage.ru_minflt));
+    r = mapinsert(r, var_ref(key_faults), Var::new_int(usage.ru_majflt));
+    r = mapinsert(r, var_ref(key_blocked_input_ops), Var::new_int(usage.ru_inblock));
+    r = mapinsert(r, var_ref(key_blocked_output_ops), Var::new_int(usage.ru_oublock));
+    r = mapinsert(r, var_ref(key_voluntary_switches), Var::new_int(usage.ru_nvcsw));
+    r = mapinsert(r, var_ref(key_involuntary_switches), Var::new_int(usage.ru_nivcsw));
+    r = mapinsert(r, var_ref(key_signals), Var::new_int(usage.ru_nsignals));
 
     // Add in our load averages.
     r = mapinsert(r, str_dup_to_var("loadavg"), cpu);
