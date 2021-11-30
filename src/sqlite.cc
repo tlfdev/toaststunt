@@ -344,11 +344,11 @@ bf_sqlite_info(Var arglist, Byte next, void *vdata, Objid progr)
     sqlite_conn *handle = sqlite_connections[index];
 
     Var ret = new_map();
-        ret = mapinsert(ret, key_path, str_dup_to_var(handle->path));
-    ret = mapinsert(ret, key_parse_types, Var::new_int(handle->options & SQLITE_PARSE_TYPES ? 1 : 0));
-    ret = mapinsert(ret, key_parse_objects, Var::new_int(handle->options & SQLITE_PARSE_OBJECTS ? 1 : 0));
-    ret = mapinsert(ret, key_sanitize_strings, Var::new_int(handle->options & SQLITE_SANITIZE_STRINGS ? 1 : 0));
-    ret = mapinsert(ret, key_locks, Var::new_int(handle->locks.load()));
+        ret = mapinsert(ret, var_ref(key_path), str_dup_to_var(handle->path));
+    ret = mapinsert(ret, var_ref(key_parse_types), Var::new_int(handle->options & SQLITE_PARSE_TYPES ? 1 : 0));
+    ret = mapinsert(ret, var_ref(key_parse_objects), Var::new_int(handle->options & SQLITE_PARSE_OBJECTS ? 1 : 0));
+    ret = mapinsert(ret, var_ref(key_sanitize_strings), Var::new_int(handle->options & SQLITE_SANITIZE_STRINGS ? 1 : 0));
+    ret = mapinsert(ret, var_ref(key_locks), Var::new_int(handle->locks.load()));
     return make_var_pack(ret);
 }
 
