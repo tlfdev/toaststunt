@@ -383,7 +383,6 @@ handle_user_defined_signal(int sig)
 static void
 call_checkpoint_notifier(int successful)
 {
-sync();
     Var args;
 
     args = new_list(1);
