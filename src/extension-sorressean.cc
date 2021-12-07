@@ -903,6 +903,11 @@ static package bf_strmsub(Var arglist, Byte next, void *vdata, Objid progr)
     const string input = string(arglist.v.list[1].v.str);
     const int nargs = arglist.v.list[0].v.num;
     const int count = (nargs >= 3? arglist.v.list[3].v.num : 1);
+    if (count <= 0 || count >= memo_strlen(arglist.v.list[1].v.str))
+        {
+            free_var(arglist);
+            return make_error_pack(E_RANGE);
+        }
 
     char escape = '%';
     if (nargs == 4)
