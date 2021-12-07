@@ -870,7 +870,7 @@ static int do_unordered_map_fill(Var key, Var value, void* data, int first)
 
     unordered_map<string,string>* map = (unordered_map<string,string>*)data;
     (*map)[string(key.v.str)] = string(value.v.str);
-    return 1;
+    return 0;
 }
 
 static package bf_strmsub(Var arglist, Byte next, void *vdata, Objid progr)
@@ -945,6 +945,5 @@ void register_sorressean_extensions()
     register_function("ispunct", 1, 1, bf_ispunct, TYPE_STR);
     register_function("map_get_recursive", 2, 2, bf_map_get_recursive, TYPE_LIST, TYPE_MAP);
     register_function("strmsub", 2, 4, bf_strmsub, TYPE_STR, TYPE_MAP, TYPE_INT, TYPE_STR);
-
 }
 
