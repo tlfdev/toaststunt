@@ -851,6 +851,13 @@ static string FormatStringWithValues(const string& input, const unordered_map<st
 
             const auto marker = it;
             advance(it, count-1);
+            if (it == itEnd)
+                {
+                    it=marker-1;
+                    st << (*it);
+                    continue;
+                }
+
             const auto gap = distance(marker, it);
             if (gap != count-1)
                 break;
