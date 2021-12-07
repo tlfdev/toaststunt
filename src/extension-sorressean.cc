@@ -6,7 +6,10 @@
 #include <algorithm>
 #include <iterator>
 #include <sstream>
+#include <sstream>
+#include <string>
 #include <vector>
+#include <unordered_map>
 
 #include "dependencies/strnatcmp.c" // natural sorting
 
@@ -813,6 +816,107 @@ bf_map_get_recursive(Var arglist, Byte next, void *vdata, Objid progr)
     return make_var_pack(value);
 }
 
+static inline string GetValueFromMapWithDefault(const string& key, const unordered_map<string,string>& vars, const string& defaultValue)
+{
+const auto mapend = vars.cend();
+const auto replacer = vars.find(key);
+if (replacer == mapend)
+{
+return defaultValue;
+}
+
+return replacer->second;
+}
+
+static string FormatStringWithValues(const string& input, const unordered_map<string, string>& vars, const int count = 1, const char escape = '%')
+{
+auto it = input.begin();
+const auto itEnd = input.cend();
+stringstream st;
+
+for (; it != itEnd; ++it)
+{
+const char value = (*it);
+if (value != escape)
+{
+st << value;
+continue;
+}
+++it;
+if ((*it) == escape)
+{
+st << escape;
+continue;
+}
+
+const auto marker = it;
+advance(it, count-1);
+const auto gap = distance(marker, it);
+if (gap != count-1)
+break;
+
+const auto key = string(marker, it+1);
+st << GetValueFromMapWithDefault(key, vars, escape+key);
+}
+return st.str();
+}
+
+static int do_unordered_map_fill(Var key, Var value, void* data, int first)
+{
+if (key.type != TYPE_STR || value.type != TYPE_STR)
+{
+return 1;
+}
+
+unordered_map<string,string>* map = (unordered_map<string,string>*)data;
+(*map)[string(key.v.str)] = string(value.v.str);
+return 1;
+}
+
+static package bf_strmsub(Var arglist, Byte next, void *vdata, Objid progr)
+{
+if (mapempty(arglist.v.list[2]))
+{
+            free_var(arglist);
+            return make_error_pack(E_RANGE);
+}
+
+unordered_map<string,string> values;
+//fill our map of replacement values
+mapforeach(arglist.v.list[2], do_unordered_map_fill, (void*)&values);
+//we can't return whether or not there were not types of str as key and values,
+//so we can check the size. If the size of the generated map is not equal,
+//this means that we skipped an entry.
+if (values.size() != maplength(arglist.v.list[2]))
+{
+            free_var(arglist);
+            return make_error_pack(E_TYPE);
+}
+
+const string input = string(arglist.v.list[1].v.str);
+const int nargs = arglist.v.list[0].v.num;
+const int count = (nargs >= 3? arglist.v.list[3].v.num : 1);
+
+char escape = '%';
+if (nargs == 4)
+{
+if (memo_strlen(arglist.v.list[4].v.str) != 1)
+{
+            free_var(arglist);
+            return make_error_pack(E_RANGE);
+}
+else
+{
+escape = arglist.v.list[4].v.str[0];
+}
+}
+free_var(arglist);
+
+const auto result = FormatStringWithValues(input, values, count, escape);
+Var finalResult = str_dup_to_var(result.c_str());
+return make_var_pack(finalResult);
+}
+
 void register_sorressean_extensions()
 {
     register_function("assoc", 2, 3, bf_assoc, TYPE_ANY, TYPE_LIST, TYPE_INT);
@@ -840,4 +944,7 @@ void register_sorressean_extensions()
     register_function("isprint", 1, 1, bf_isprint, TYPE_STR);
     register_function("ispunct", 1, 1, bf_ispunct, TYPE_STR);
     register_function("map_get_recursive", 2, 2, bf_map_get_recursive, TYPE_LIST, TYPE_MAP);
+    register_function("strmsub", 2, 4, bf_strmsub, TYPE_STR, TYPE_MAP, TYPE_INT, TYPE_STR);
+
 }
+
