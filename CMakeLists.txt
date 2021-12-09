@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.2)
 set(VERSION_MAJOR 2)
 set(VERSION_MINOR 8)
 set(VERSION_RELEASE 0)
-set(VERSION_EXT "_18-s002")
+set(VERSION_EXT "_18-s004")
 project(ToastStunt VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_RELEASE} LANGUAGES CXX C)
 
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/CMakeModules/")
@@ -47,7 +47,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_C_STANDARD 11)
 
 # These flags are shared by the RELEASE and WARN build types.
-set(SHARED_COMPILE_FLAGS "-march=native -O3 -flto -fopenmp -D_GLIBCXX_PARALLEL")
+set(SHARED_COMPILE_FLAGS "-march=native -O3 -flto")
 
 # The default for non-developers: Optimization enabled and all warnings silenced.
 set(CMAKE_C_FLAGS_RELEASE   "-O3 ${CMAKE_C_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS} -w -march=native")
