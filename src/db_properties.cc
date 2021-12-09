@@ -722,10 +722,16 @@ db_set_property_flags(db_prop_handle h, unsigned flags)
 }
 
 int
-db_property_allows(db_prop_handle h, Objid progr, db_prop_flag flag)
+db_property_allows(db_prop_handle h, Objid progr, db_prop_flag flag, bool chperms)
 {
-    return ((db_property_flags(h) & flag)
-	    || progr == db_property_owner(h)
+    const auto propFlag = db_property_flags(h);
+    const auto propOwner = db_property_owner(h);
+    //make sure the property isn't final:
+    if (!chperms && (propFlag&PF_FINAL) && (flag & PF_WRITE))
+        return false;
+
+    return (( propFlag & flag)
+	    || progr == propOwner
 	    || is_wizard(progr));
 }
 

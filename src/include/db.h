@@ -318,7 +318,8 @@ extern int db_object_isa(const Var, const Var);
 typedef enum {
     PF_READ = 01,
     PF_WRITE = 02,
-    PF_CHOWN = 04
+    PF_CHOWN = 04,
+    PF_FINAL = 010
 } db_prop_flag;
 
 extern int db_add_propdef(Var obj, const char *pname,
@@ -462,7 +463,7 @@ extern void db_set_property_flags(db_prop_handle, unsigned);
 				 */
 
 extern int db_property_allows(db_prop_handle, Objid,
-			      db_prop_flag);
+			      db_prop_flag, bool chperms = false);
 				/* Returns true iff either the property has the
 				 * flag or the object either is a wizard or
 				 * owns the property; that is, iff the object's

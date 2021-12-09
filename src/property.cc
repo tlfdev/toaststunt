@@ -70,7 +70,7 @@ bf_prop_info(Var arglist, Byte next, void *vdata, Objid progr)
 
     const Var obj = arglist.v.list[1];
     const char *pname = arglist.v.list[2].v.str;
-    char perms[4], *s;
+    char perms[5], *s;
 
     if (!obj.is_object()) {
         free_var(arglist);
@@ -98,6 +98,8 @@ bf_prop_info(Var arglist, Byte next, void *vdata, Objid progr)
         *s++ = 'w';
     if (flags & PF_CHOWN)
         *s++ = 'c';
+    if (flags & PF_FINAL)
+        *s++ = 'f';
     *s = '\0';
     r = mapinsert(r, var_ref(key_permissions), str_dup_to_var(perms));
 
@@ -134,6 +136,10 @@ validate_prop_info(const Var& v, Objid * owner, unsigned *flags, const char **na
             case 'C':
                 *flags |= PF_CHOWN;
                 break;
+            case 'f':
+            case 'F':
+                *flags |= PF_FINAL;
+                break;
             default:
                 return E_INVARG;
         }
@@ -169,7 +175,7 @@ set_prop_info(Var& obj, const char *pname, const Var& info, Objid progr)
 
     if (!h.ptr || db_is_property_built_in(h))
         return E_PROPNF;
-    else if (!db_property_allows(h, progr, PF_WRITE)
+    else if (!db_property_allows(h, progr, PF_WRITE, true)
              || (!is_wizard(progr) && db_property_owner(h) != new_owner))
         return E_PERM;
 
@@ -243,6 +249,13 @@ bf_delete_prop(Var arglist, Byte next, void *vdata, Objid progr)
         e = E_TYPE;
     if (!is_valid(obj))
         e = E_INVARG;
+
+    const db_prop_handle h = db_find_property(obj, pname, nullptr);
+
+    if (!h.ptr || db_is_property_built_in(h))
+        e = E_PROPNF;
+    else if (!db_property_allows(h, progr, PF_WRITE))
+        e = E_PERM;
     else if (!db_object_allows(obj, progr, FLAG_WRITE))
         e = E_PERM;
     else if (!db_delete_propdef(obj, pname))
