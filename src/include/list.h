@@ -23,7 +23,7 @@
 
 extern Var new_list(const int size);
 extern void destroy_list(Var list);
-extern Var list_dup(Var list);
+extern Var list_dup(const Var& list);
 
 extern Var listappend(Var list, Var value);
 extern Var listinsert(Var& list, Var value, int pos);

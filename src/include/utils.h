@@ -39,8 +39,8 @@ extern int verbcasecmp(const char *verb, const char *word);
 extern unsigned str_hash(const char *);
 
 extern void complex_free_var(Var);
-extern Var complex_var_ref(Var&);
-extern Var complex_var_dup(Var);
+extern Var complex_var_ref(const Var&);
+extern Var complex_var_dup(const Var&);
 extern int var_refcount(Var&);
 
 extern void aux_free(Var);
@@ -53,7 +53,7 @@ free_var(Var v)
 }
 
 static inline Var
-var_ref(Var v)
+var_ref(const Var& v)
 {
     if (v.is_complex())
 	return complex_var_ref(v);
@@ -62,7 +62,7 @@ var_ref(Var v)
 }
 
 static inline Var
-var_dup(Var v)
+var_dup(const Var& v)
 {
     if (v.is_complex())
 	return complex_var_dup(v);
@@ -70,9 +70,9 @@ var_dup(Var v)
 	return v;
 }
 
-extern int is_true(const Var& v);
-extern int compare(const Var& lhs, const Var& rhs, const int case_matters);
-extern int equality(const Var& lhs, const Var& rhs, const int case_matters);
+extern int is_true(const Var& v) __attribute((hot));
+extern int compare(const Var& lhs, const Var& rhs, const int case_matters) __attribute((hot));
+extern int equality(const Var& lhs, const Var& rhs, const int case_matters) __attribute((hot));
 
 extern void stream_add_strsub(Stream *, const char *, const char *, const char *, int);
 extern int strindex(const char *, int, const char *, int, int);

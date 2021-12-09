@@ -272,7 +272,7 @@ complex_free_var(Var v)
 #ifdef ENABLE_GC
 /* Corresponds to `Increment' in Bacon and Rajan. */
 Var
-complex_var_ref(Var& v)
+complex_var_ref(const Var& v)
 {
     switch (v.type) {
         case TYPE_STR:
@@ -330,29 +330,32 @@ complex_var_ref(Var v)
 #endif
 
 Var
-complex_var_dup(Var v)
+complex_var_dup(const Var& v)
 {
     switch (v.type) {
         case TYPE_STR:
-            v.v.str = str_dup(v.v.str);
+            return str_dup_to_var(v.v.str);
             break;
         case TYPE_LIST:
-            v = list_dup(v);
+            return list_dup(v);
             break;
         case TYPE_MAP:
-            v = map_dup(v);
+            return map_dup(v);
             break;
         case TYPE_ITER:
-            v = iter_dup(v);
+            return iter_dup(v);
             break;
         case TYPE_WAIF:
-            v.v.waif = dup_waif(v.v.waif);
+            //waifs don't get duplicated, but we can reference them in this case and force a proplist check.
+            dup_waif(v.v.waif);
+            return var_ref(v);
             break;
         case TYPE_ANON:
             panic_moo("cannot var_dup() anonymous objects\n");
             break;
     }
-    return v;
+        //we should never reach this point, adding return to make compiler complain les.
+        return v;
 }
 
 /* could be inlined and use complex_etc like the others, but this should

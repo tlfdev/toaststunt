@@ -112,7 +112,7 @@ destroy_list(Var list)
 
 /* called from utils.c */
 Var
-list_dup(Var list)
+list_dup(const Var& list)
 {
     const int n = list.v.list[0].v.num;
     Var _new = new_list(n);

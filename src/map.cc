@@ -620,7 +620,7 @@ destroy_map(Var map)
 
 /* called from utils.c */
 Var
-map_dup(Var& map)
+map_dup(const Var& map)
 {
     rbtrav trav;
     rbnode node;
@@ -947,7 +947,7 @@ destroy_iter(Var iter)
 
 /* called from utils.c */
 Var
-iter_dup(Var iter)
+iter_dup(const Var& iter)
 {
     panic_moo("ITER_DUP: don't do this");
 

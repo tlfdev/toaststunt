@@ -31,7 +31,7 @@
 
 extern Var new_map(void);
 extern void destroy_map(Var map);
-extern Var map_dup(Var& map);
+extern Var map_dup(const Var& map);
 
 extern Var mapinsert(Var& map, Var key, Var value);
 extern const rbnode *maplookup(Var map, Var key, Var *value, int case_matters);
@@ -47,7 +47,7 @@ extern int maplast(Var map, var_pair *pair);
 
 extern Var new_iter(Var map);
 extern void destroy_iter(Var iter);
-extern Var iter_dup(Var iter);
+extern Var iter_dup(const Var& iter);
 
 extern int iterget(Var iter, var_pair *pair);
 extern void iternext(Var iter);
