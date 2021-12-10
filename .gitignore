@@ -2,7 +2,7 @@ Makefile
 configure
 autom4te.cache
 config.h
-config.log
+*.log
 config.status
 y.tab.h
 version_options.h
@@ -25,3 +25,5 @@ build
 test/executables/true
 test/executables/sleep
 test/executables/echo
+CMakeSettings.json
+.vs
