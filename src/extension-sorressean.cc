@@ -41,7 +41,7 @@ using namespace std;
 using namespace boost::accumulators;
 
 static Var
-list_assoc(Var& vtarget, Var& vlist, const int vindex)
+list_assoc(const Var& vtarget, const Var& vlist, const int vindex)
 {
     const auto length = vlist.v.list[0].v.num;
     for (int i = 1; i <= length; ++i)
@@ -57,7 +57,7 @@ list_assoc(Var& vtarget, Var& vlist, const int vindex)
 }
 
 static int
-list_iassoc(Var& vtarget, Var& vlist, const int vindex)
+list_iassoc(const Var& vtarget, const Var& vlist, const int vindex)
 {
     const auto length = vlist.v.list[0].v.num;
     for (int i = 1; i <= length; ++i)
@@ -116,9 +116,8 @@ static package bf_maphasvalue(Var arglist, Byte next, void *vdata, Objid progr)
     const auto result = mapforeach(arglist.v.list[1], do_maphasvalue, &arglist.v.list[2]);
     free_var(arglist);
 
-    Var ret = Var::new_int(result);
-    return make_var_pack(ret);
-}
+    return make_var_pack(Var::new_int(result));
+    }
 
 /**
 * Intersection, difference, union are all taken from Goblin's extension pack and modified.
@@ -126,7 +125,8 @@ static package bf_maphasvalue(Var arglist, Byte next, void *vdata, Objid progr)
 static package
 bf_intersection(Var arglist, Byte next, void *vdata, Objid progr)
 {
-    for (int x = 2; x <= arglist.v.list[0].v.num; ++x)
+    const auto nargs = arglist.v.list[0].v.num;
+    for (int x = 2; x <= nargs; ++x)
         {
             if (arglist.v.list[x].type != TYPE_LIST)
                 {
@@ -135,9 +135,9 @@ bf_intersection(Var arglist, Byte next, void *vdata, Objid progr)
                 }
         }
 
-    Var r = arglist.v.list[0].v.num ? var_dup(arglist.v.list[1]) : new_list(0);
+    Var r = nargs ? var_dup(arglist.v.list[1]) : new_list(0);
 
-    if (arglist.v.list[0].v.num > 1)
+    if (nargs > 1)
         {
             int x, y;
             for (int x = 2; x <= arglist.v.list[0].v.num; x++)
@@ -177,9 +177,9 @@ static package
 bf_diff(Var arglist, Byte next, void *vdata, Objid progr)
 {
     Var result = var_dup(arglist.v.list[1]);
-    int x, y;
-
-    for (x = 2; x <= arglist.v.list[0].v.num; x++)
+    
+    const auto nargs = arglist.v.list[0].v.num;
+    for (int x = 2; x <= nargs; x++)
         {
             if (arglist.v.list[x].type != TYPE_LIST)
                 {
@@ -187,7 +187,8 @@ bf_diff(Var arglist, Byte next, void *vdata, Objid progr)
                     free_var(arglist);
                     return make_error_pack(E_TYPE);
                 }
-            for (y = 1; y <= arglist.v.list[x].v.list[0].v.num; y++)
+                const auto nestargs = arglist.v.list[x].v.list[0].v.num;
+            for (int y = 1; y <= nestargs; y++)
                 {
                     result = setremove(result, arglist.v.list[x].v.list[y]);
                 }
