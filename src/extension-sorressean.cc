@@ -117,7 +117,7 @@ static package bf_maphasvalue(Var arglist, Byte next, void *vdata, Objid progr)
     free_var(arglist);
 
     return make_var_pack(Var::new_int(result));
-    }
+}
 
 /**
 * Intersection, difference, union are all taken from Goblin's extension pack and modified.
@@ -177,7 +177,7 @@ static package
 bf_diff(Var arglist, Byte next, void *vdata, Objid progr)
 {
     Var result = var_dup(arglist.v.list[1]);
-    
+
     const auto nargs = arglist.v.list[0].v.num;
     for (int x = 2; x <= nargs; x++)
         {
@@ -187,7 +187,7 @@ bf_diff(Var arglist, Byte next, void *vdata, Objid progr)
                     free_var(arglist);
                     return make_error_pack(E_TYPE);
                 }
-                const auto nestargs = arglist.v.list[x].v.list[0].v.num;
+            const auto nestargs = arglist.v.list[x].v.list[0].v.num;
             for (int y = 1; y <= nestargs; y++)
                 {
                     result = setremove(result, arglist.v.list[x].v.list[y]);
@@ -869,36 +869,27 @@ static string FormatStringWithValues(const string& input, const unordered_map<st
     return st.str();
 }
 
-static int do_unordered_map_fill(Var key, Var value, void* data, int first)
-{
-    if (key.type != TYPE_STR || value.type != TYPE_STR)
-        {
-            return 1;
-        }
-
-    unordered_map<string,string>* map = (unordered_map<string,string>*)data;
-    (*map)[string(key.v.str)] = string(value.v.str);
-    return 0;
-}
-
 static package bf_strmsub(Var arglist, Byte next, void *vdata, Objid progr)
 {
-    if (mapempty(arglist.v.list[2]))
+    const int subCount = arglist.v.list[2].v.list[0].v.num;
+    if (subCount <= 0)
         {
             free_var(arglist);
             return make_error_pack(E_RANGE);
         }
 
     unordered_map<string,string> values;
-//fill our map of replacement values
-    mapforeach(arglist.v.list[2], do_unordered_map_fill, (void*)&values);
-//we can't return whether or not there were not types of str as key and values,
-//so we can check the size. If the size of the generated map is not equal,
-//this means that we skipped an entry.
-    if (values.size() != maplength(arglist.v.list[2]))
+    for (int i = 1; i <= subCount; ++i)
         {
-            free_var(arglist);
-            return make_error_pack(E_TYPE);
+            if (arglist.v.list[2].v.list[i].type != TYPE_LIST
+                    || arglist.v.list[2].v.list[i].v.list[0].v.num != 2
+                    || arglist.v.list[2].v.list[i].v.list[1].type != TYPE_STR
+                    || arglist.v.list[2].v.list[i].v.list[2].type != TYPE_STR)
+                {
+                    free_var(arglist);
+                    return make_error_pack(E_TYPE);
+                }
+            values[string(arglist.v.list[2].v.list[i].v.list[1].v.str)] = string(arglist.v.list[2].v.list[i].v.list[2].v.str);
         }
 
     const string input = string(arglist.v.list[1].v.str);
@@ -957,6 +948,5 @@ void register_sorressean_extensions()
     register_function("isprint", 1, 1, bf_isprint, TYPE_STR);
     register_function("ispunct", 1, 1, bf_ispunct, TYPE_STR);
     register_function("map_get_recursive", 2, 2, bf_map_get_recursive, TYPE_LIST, TYPE_MAP);
-    register_function("strmsub", 2, 4, bf_strmsub, TYPE_STR, TYPE_MAP, TYPE_INT, TYPE_STR);
+    register_function("strmsub", 2, 4, bf_strmsub, TYPE_STR, TYPE_LIST, TYPE_INT, TYPE_STR);
 }
-
