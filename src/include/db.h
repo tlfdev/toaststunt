@@ -489,10 +489,13 @@ extern int db_is_property_built_in(db_prop_handle);
 /**** verbs ****/
 
 typedef enum {
-    VF_READ = 01,
-    VF_WRITE = 02,
-    VF_EXEC = 04,
-    VF_DEBUG = 010
+    VF_READ = 1<<0,
+    VF_WRITE = 1<<1,
+    VF_EXEC = 1<<2,
+    VF_DEBUG = 1<<3,
+VF_WIZONLY=1<<4,
+VF_PROGONLY=1<<5,
+VF_PRIVATE=1<<6
 } db_verb_flag;
 
 typedef enum {
