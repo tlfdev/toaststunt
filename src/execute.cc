@@ -786,6 +786,14 @@ call_verb2(Objid recv, const char *vname, const Var& _this, const Var& args, int
     set_rt_env_var(env, SLOT_VERB, v);  /* no var_dup */
     set_rt_env_var(env, SLOT_ARGS, args);   /* no var_dup */
 
+    if (db_verb_flags(h)&VF_WIZONLY)
+    {
+        if (!is_wizard(CALLER_ACTIV.progr))
+        {
+            return E_PERM;
+        }
+    }
+
     return E_NONE;
 }
 
@@ -2161,7 +2169,7 @@ do_test:
                 Var verb = POP();   /* verbname, should be string */
                 const Var obj = POP();    /* could be anything */
 
-                enum error err = E_NONE;;
+                enum error err = E_NONE;
                 Objid _class = 0;
                 if (args.type != TYPE_LIST || verb.type != TYPE_STR)
                     err = E_TYPE;
@@ -3119,7 +3127,7 @@ run_interpreter(char raise, enum error e,
 
     Objid object = RUN_ACTIV.vloc.v.obj;
     Objid progr = RUN_ACTIV.progr;
-    const char *verb = str_ref(RUN_ACTIV.verbname);
+    const char * verb = str_ref(RUN_ACTIV.verbname);
 
 #ifdef SAVE_FINISHED_TASKS
     postmort_id+=1;
@@ -3257,7 +3265,7 @@ current_max_stack_size()
 /* procedure to create a new task */
 
 static enum outcome
-do_task(Program * prog, int which_vector, Var * result, int is_fg, int do_db_tracebacks)
+do_task(Program * prog, int which_vector, Var * result, int is_fg, int do_db_tracebacks, char raise_error=0, enum error propigate_error=E_NONE)
 {   /* which vector determines the vector for the root_activ.
        a forked task can also have which_vector == MAIN_VECTOR.
        this happens iff it is recovered from a read from disk,
@@ -3276,7 +3284,7 @@ do_task(Program * prog, int which_vector, Var * result, int is_fg, int do_db_tra
     RUN_ACTIV.bi_func_pc = 0;
     RUN_ACTIV.temp.type = TYPE_NONE;
 
-    return run_interpreter(0, E_NONE, result, is_fg, do_db_tracebacks);
+    return run_interpreter(raise_error, propigate_error, result, is_fg, do_db_tracebacks);
 }
 
 /* procedure to resume an old task */
@@ -3400,7 +3408,18 @@ do_input_task(Objid user, Parsed_Command * pc, Objid recv, db_verb_handle vh)
     set_rt_env_str(env, SLOT_VERB, str_ref(pc->verb));
     set_rt_env_var(env, SLOT_ARGS, var_ref(pc->args));
 
-    return do_task(prog, MAIN_VECTOR, nullptr, 1/*fg*/, 1/*traceback*/);
+    char raise_error = 0;
+    enum error propigate_error = E_NONE;
+    if (db_verb_flags(vh)&VF_WIZONLY)
+    {
+        if (!is_wizard(user))
+        {
+            raise_error = 1;
+            propigate_error = E_PERM;
+        }
+    }
+
+    return do_task(prog, MAIN_VECTOR, nullptr, 1/*fg*/, 1/*traceback*/, raise_error, propigate_error);
 }
 
 enum outcome

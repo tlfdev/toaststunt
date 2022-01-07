@@ -195,7 +195,7 @@ db_unparse_prep(db_prep_spec prep)
 #define DOBJSHIFT  4
 #define IOBJSHIFT  6
 #define OBJMASK    0x3
-#define PERMMASK   0xF
+#define PERMMASK   0xFF0F
 
 int
 db_add_verb(Var obj, const char *vnames, Objid owner, unsigned flags,

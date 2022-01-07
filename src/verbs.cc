@@ -76,7 +76,7 @@ bf_verbs(Var arglist, Byte next, void *vdata, Objid progr)
 static enum error
 validate_verb_info(Var v, Objid * owner, unsigned *flags, const char **names)
 {
-    const char *s;
+    const char *s = nullptr;
 
     if (!(v.type == TYPE_LIST
             && v.v.list[0].v.num == 3

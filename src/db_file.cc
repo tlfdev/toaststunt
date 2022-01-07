@@ -178,7 +178,7 @@ read_verbdef(Verbdef * v)
 }
 
 static void
-write_verbdef(Verbdef * v)
+write_verbdef(const Verbdef * v)
 {
     dbio_write_string(v->name);
     dbio_write_objid(v->owner);

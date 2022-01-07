@@ -493,9 +493,9 @@ typedef enum {
     VF_WRITE = 1<<1,
     VF_EXEC = 1<<2,
     VF_DEBUG = 1<<3,
-VF_WIZONLY=1<<4,
-VF_PROGONLY=1<<5,
-VF_PRIVATE=1<<6
+VF_WIZONLY=1<<8,
+VF_PROGONLY=1<<9,
+VF_PRIVATE=1<<10
 } db_verb_flag;
 
 typedef enum {
