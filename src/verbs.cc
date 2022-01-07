@@ -107,18 +107,6 @@ validate_verb_info(Var v, Objid * owner, unsigned *flags, const char **names)
             case 'D':
                 *flags |= VF_DEBUG;
                 break;
-            case 'i':
-            case 'I':
-                *flags |= VF_WIZONLY;
-                break;
-            case 'o':
-            case 'O':
-                *flags |= VF_PROGONLY;
-                break;
-            case 'p':
-            case 'P':
-                *flags |= VF_PRIVATE;
-                break;
             default:
                 return E_INVARG;
         }
@@ -288,7 +276,7 @@ bf_verb_info(Var arglist, Byte next, void *vdata, Objid progr)
     db_verb_handle h;
     Var r;
     unsigned flags;
-    char perms[8], *s;
+    char perms[5], *s;
     enum error e;
 
     if (!obj.is_object()) {
@@ -321,12 +309,6 @@ bf_verb_info(Var arglist, Byte next, void *vdata, Objid progr)
         *s++ = 'x';
     if (flags & VF_DEBUG)
         *s++ = 'd';
-    if (flags & VF_WIZONLY)
-        *s++ = 'i';
-    if (flags & VF_PROGONLY)
-        *s++ = 'o';
-    if (flags & VF_PRIVATE)
-        *s++ = 'p';
     *s = '\0';
     r.v.list[2].v.str = str_dup(perms);
     r.v.list[3].type = TYPE_STR;
