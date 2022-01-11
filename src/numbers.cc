@@ -671,7 +671,8 @@ static package
 bf_ctime(Var arglist, Byte next, void *vdata, Objid progr)
 {
     const long int year_seconds = 31536000;
-    const long int max_year = std::numeric_limits<int>::max() * year_seconds;
+    const Num max_year = std::numeric_limits<int>::max() * year_seconds;
+
     Var r;
     time_t c;
     char buffer[128];
