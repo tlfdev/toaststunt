@@ -33,11 +33,16 @@
 #include "db.h"         // valid
 #include "log.h"        // errlog
 #include "map.h"
+#include <list>
 #include <unordered_map>
+#include <vector>
 
-static unsigned long waif_count = 0;
-static std::unordered_map<Objid, unsigned int> waif_class_count;
-std::unordered_map<Waif *, bool> destroyed_waifs;
+using namespace std;
+
+static unordered_map<Objid, unsigned int> waif_class_count;
+unordered_map<Waif *, bool> destroyed_waifs;
+static list<Waif*> all_waifs;
+static unsigned int waif_count = 0;
 
 #define PROP_MAPPED(Mmap, Mbit) ((Mmap)[(Mbit) / 32] & (1 << ((Mbit) % 32)))
 #define MAP_PROP(Mmap, Mbit) (Mmap)[(Mbit) / 32] |= 1 << ((Mbit) % 32)
@@ -95,21 +100,21 @@ ref_waif_propdefs(WaifPropdefs *wpd)
 static void
 gen_waif_propdefs(Object *o)
 {
-    WaifPropdefs *wpd;
-    int cnt, i, x, c;
-    Object *p;
+    WaifPropdefs *wpd = nullptr;
+    int x, c;
+    Object *p = nullptr;
     Var ancestors, ancestor;
 
     /* This is a lot like dbv4_count_properties, except we're only
      * counting relevant properties.
      */
 
-    cnt = 0;
+    int cnt = 0;
     ancestors = db_ancestors(Var::new_obj(o->id), true);
     FOR_EACH(ancestor, ancestors, x, c)
     {
         p = dbpriv_find_object(ancestor.v.obj);
-        for (i = 0; i < p->propdefs.cur_length; ++i)
+        for (int i = 0; i < p->propdefs.cur_length; ++i)
             if (p->propdefs.l[i].name[0] == WAIF_PROP_PREFIX)
                 ++cnt;
     }
@@ -126,7 +131,7 @@ gen_waif_propdefs(Object *o)
         p = dbpriv_find_object(ancestor.v.obj);
         Propdef *pd = p->propdefs.l;
 
-        for (i = 0; i < p->propdefs.cur_length; ++i, ++pd)
+        for (int i = 0; i < p->propdefs.cur_length; ++i, ++pd)
             if (pd->name[0] == WAIF_PROP_PREFIX) {
                 wpd->defs[cnt].name = str_ref(pd->name);
                 wpd->defs[cnt].hash = pd->hash;
@@ -143,7 +148,6 @@ void
 waif_rename_propdef(Object *o, const char *old, const char *_new)
 {
     WaifPropdefs *wpd = (WaifPropdefs *)o->waif_propdefs;
-    int i;
 
     /* If the old AND new names are both waif properties just rename
      * the entry in the propdefs.  That way existing waifs with
@@ -157,7 +161,7 @@ waif_rename_propdef(Object *o, const char *old, const char *_new)
      * them to all KEEP the values, but that's not going to be easy! XXX
      */
     if (old[0] == WAIF_PROP_PREFIX && _new[0] == WAIF_PROP_PREFIX) {
-        for (i = 0; i < wpd->length; ++i)
+        for (int i = 0; i < wpd->length; ++i)
             if (wpd->defs[i].name == old) {
                 free_str(old);
                 wpd->defs[i].name = str_ref(_new);
@@ -180,10 +184,8 @@ waif_rename_propdef(Object *o, const char *old, const char *_new)
  * contain only non-clear values.
  */
 static int
-count_waif_propvals(Waif *w)
+count_waif_propvals(const Waif *w)
 {
-    int i, j;
-
     /* The peril of saving waifs of recycled classes was not recognized
      * initially, so it is possible to have databases with invalid waifs
      * saved.  On load their class objects will not have propdefs defined
@@ -199,10 +201,10 @@ count_waif_propvals(Waif *w)
      * (when they get an entry in the bitmap).  Values which don't fit
      * just have to be allocated all the time.
      */
-    i = w->propdefs->length - N_MAPPABLE_PROPS;
+    int i = w->propdefs->length - N_MAPPABLE_PROPS;
     if (i < 0)
         i = 0;
-    for (j = 0; j < WAIF_MAPSZ; ++j)
+    for (int j = 0; j < WAIF_MAPSZ; ++j)
         i += count_set_bits(w->map[j]);
     return i;
 }
@@ -210,10 +212,9 @@ count_waif_propvals(Waif *w)
 static Var *
 alloc_waif_propvals(Waif *w, int clear)
 {
-    int cnt;
-    Var *p;
+    Var *p = nullptr;
 
-    cnt = count_waif_propvals(w);
+    int cnt = count_waif_propvals(w);
     if (cnt == 0)
         return nullptr;
 
@@ -235,34 +236,33 @@ map_refers_to(Var key, Var value, void *data, int first)
 static int
 refers_to(Var target, Var key, bool waif_self_check)
 {
-    int i;
-    Var *p;
+    Var *p = nullptr;
 
     switch ((int) target.type) {
         case TYPE_LIST:
             if (target.v.list == key.v.list)
                 return 1;
-            for (i = 1; i <= target.v.list[0].v.num; ++i)
+            for (int i = 1; i <= target.v.list[0].v.num; ++i)
                 if (refers_to(target.v.list[i], key, true))
                     return 1;
             return 0;
         case TYPE_WAIF:
+                {
             if (waif_self_check && target.v.waif == key.v.waif)
                 return 1;
             p = target.v.waif->propvals;
-            i = count_waif_propvals(target.v.waif);
+            int i = count_waif_propvals(target.v.waif);
             while (i-- > 0)
                 if (refers_to(*p++, key, true))
                     return 1;
             return 0;
+            }
         case TYPE_FLOAT:
             return target.v.fnum == key.v.fnum;
         case TYPE_STR:
             return target.v.str == key.v.str;
         case TYPE_MAP:
             return mapforeach(target, map_refers_to, &key);
-
-
     }
     return 0;
 }
@@ -270,9 +270,8 @@ refers_to(Var target, Var key, bool waif_self_check)
 Var
 new_waif(Objid _class, Objid owner)
 {
-    Object *classp;
+    Object *classp = nullptr;
     Var res;
-    int i;
 
     classp = dbpriv_find_object(_class);
     if (!classp)
@@ -280,16 +279,18 @@ new_waif(Objid _class, Objid owner)
 
     res.type = TYPE_WAIF;
     res.v.waif = (Waif *) mymalloc(sizeof(Waif), M_WAIF);
-    res.v.waif->_class = _class;
-    res.v.waif->owner = owner;
+    auto waif = res.v.waif;
+    waif->_class = _class;
+    waif->owner = owner;
     if (!classp->waif_propdefs)
         gen_waif_propdefs(classp);
-    res.v.waif->propdefs = ref_waif_propdefs((WaifPropdefs *)classp->waif_propdefs);
-    for (i = 0; i < WAIF_MAPSZ; ++i)
-        res.v.waif->map[i] = 0;
-    res.v.waif->propvals = alloc_waif_propvals(res.v.waif, 1);
-    ++waif_count;
+    waif->propdefs = ref_waif_propdefs((WaifPropdefs *)classp->waif_propdefs);
+    for (int i = 0; i < WAIF_MAPSZ; ++i)
+        waif->map[i] = 0;
+    waif->propvals = alloc_waif_propvals(res.v.waif, 1);
     waif_class_count[_class]++;
+    all_waifs.push_back(waif);
+waif_count ++;
 
     return res;
 }
@@ -298,11 +299,11 @@ new_waif(Objid _class, Objid owner)
  * the offset into this waif's propvals.
  */
 static int
-find_propval_offset(Waif *w, const char *name, int *pidx)
+find_propval_offset(const Waif *w, const char *name, int *pidx)
 {
     int i, j, idx;
-    int hash = str_hash(name);
-    struct Propdef *pd;
+    const int hash = str_hash(name);
+    struct Propdef *pd = nullptr;
 
     /* First find the offset into the list of possible properties
      */
@@ -355,18 +356,17 @@ static int
 alloc_propval_offset(Waif *w, int idx)
 {
     int result = -1;    /* avoid warning */
-    Var *newpv, *old, *_new;
-    int i;
 
     /* assert(idx < N_MAPPABLE_PROPS) */
     if (PROP_MAPPED(w->map, idx))
         panic_moo("alloc_propval_offset for already allocated idx");
     MAP_PROP(w->map, idx);
 
-    newpv = alloc_waif_propvals(w, 0);
+    Var* newpv = alloc_waif_propvals(w, 0);
 
-    old = w->propvals;
-    _new = newpv;
+    const Var* old = w->propvals;
+    Var* _new = newpv;
+    int i = 0;
     for (i = 0; i < N_MAPPABLE_PROPS; ++i)
         if (PROP_MAPPED(w->map, i)) {
             if (i == idx) {
@@ -375,7 +375,7 @@ alloc_propval_offset(Waif *w, int idx)
                 _new++;
             } else
                 *_new++ = *old++;
-        }
+            }
     for (; i < w->propdefs->length; ++i)
         *_new++ = *old++;
     if (w->propvals)
@@ -387,8 +387,7 @@ alloc_propval_offset(Waif *w, int idx)
 static void
 invalidate_waif(Waif *waif)
 {
-    int cnt;
-    cnt = count_waif_propvals(waif);
+    const auto cnt = count_waif_propvals(waif);
     free_waif_propdefs(waif->propdefs);
     waif->propdefs = nullptr;
     for (int i = 0; i < cnt; ++i)
@@ -401,7 +400,8 @@ invalidate_waif(Waif *waif)
     if (waif_class_count[waif->_class] <= 0)
         waif_class_count.erase(waif->_class);
     waif->_class = NOTHING;
-    waif_class_count[waif->_class]++;
+    all_waifs.remove(waif);
+waif_count--;
 }
 
 /* When class object properties change, waifs are not immediately updated.
@@ -411,11 +411,10 @@ invalidate_waif(Waif *waif)
 static void
 update_waif_propdefs(Waif *waif)
 {
-    WaifPropdefs *old;
     Object *classp = dbpriv_find_object(waif->_class);
-    Propdef *a, *a_end, *b, *b_end;
+    Propdef *a = nullptr;
+    Propdef *b = nullptr;
     Var *xp, *ov;
-    int i, cnt;
     static Var *xfer;
     static int xfer_sz;
 
@@ -445,7 +444,7 @@ update_waif_propdefs(Waif *waif)
         gen_waif_propdefs(classp);
     }
 
-    old = waif->propdefs;
+    const auto old = waif->propdefs;
     waif->propdefs = ref_waif_propdefs((WaifPropdefs *)classp->waif_propdefs);
 
     /* If the waif is totally undifferentiated, there's no need for
@@ -465,7 +464,7 @@ update_waif_propdefs(Waif *waif)
     /* Make the transfer var list (xfer) big enough to hold all
      * propvals in the new object.
      */
-    cnt = waif->propdefs->length;
+    const int cnt = waif->propdefs->length;
     if (xfer_sz < cnt) {
         xfer_sz = cnt;
         if (xfer)
@@ -473,7 +472,7 @@ update_waif_propdefs(Waif *waif)
         xfer = (Var *)mymalloc(xfer_sz * sizeof(Var), M_WAIF_XTRA);
     }
     /* they're clear unless filled explicitly below */
-    for (i = 0; i < cnt; ++i)
+    for (int i = 0; i < cnt; ++i)
         xfer[i].type = TYPE_CLEAR;
 
     /* Get back in sync by iterating over the old and new lists and
@@ -488,12 +487,12 @@ update_waif_propdefs(Waif *waif)
     ov = waif->propvals;        /* old vals */
     xp = xfer;          /* copy old vals with new spacing */
     a = old->defs;          /* old propdefs */
-    a_end = a + old->length;    /* end of old propdefs */
+    const auto a_end = a + old->length;    /* end of old propdefs */
     b = waif->propdefs->defs;   /* new propdefs */
-    b_end = b + cnt;        /* end of new propdefs */
+    const auto b_end = b + cnt;        /* end of new propdefs */
 
     while (b < b_end) {
-        Propdef *tmp;
+        Propdef *tmp = nullptr;
 
         if (a >= a_end) {
             /* There can't be any more old vals because
@@ -502,7 +501,7 @@ update_waif_propdefs(Waif *waif)
             break;
         } else if (a->name == b->name) {
             /* Unchanged, keep going, copy propval if any */
-            int idx = a - old->defs;
+            const int idx = a - old->defs;
 
             if (idx >= N_MAPPABLE_PROPS ||
                     PROP_MAPPED(waif->map, idx))
@@ -524,7 +523,7 @@ update_waif_propdefs(Waif *waif)
              * to do is free our values for those props, if we
              * have any.
              */
-            for (i = a - old->defs; a < tmp; ++a, ++i) {
+            for (int i = a - old->defs; a < tmp; ++a, ++i) {
                 if (i >= N_MAPPABLE_PROPS ||
                         PROP_MAPPED(waif->map, i))
                     free_var(*ov++);
@@ -541,7 +540,7 @@ update_waif_propdefs(Waif *waif)
         ++b;
         ++xp;
     }
-    for (i = a - old->defs; a < a_end; ++a, ++i) {
+    for (int i = a - old->defs; a < a_end; ++a, ++i) {
         /* We're out of new defs, if there are leftover old defs
          * free those values, if any.
          */
@@ -554,15 +553,17 @@ update_waif_propdefs(Waif *waif)
      * old flat array.  Reset the waif, generate the map for the mapped
      * propvals, allocate the new space and pack them down.
      */
-    for (i = 0; i < WAIF_MAPSZ; ++i)
+    for (int i = 0; i < WAIF_MAPSZ; ++i)
         waif->map[i] = 0U;
-    for (i = 0; i < cnt && i < N_MAPPABLE_PROPS; ++i)
+    for (int i = 0; i < cnt && i < N_MAPPABLE_PROPS; ++i)
         if (xfer[i].type != TYPE_CLEAR)
             MAP_PROP(waif->map, i);
 
     if (waif->propvals)
         myfree(waif->propvals, M_WAIF_XTRA);
     ov = waif->propvals = alloc_waif_propvals(waif, 1);
+
+    int i = 0;
     for (i = 0; i < cnt && i < N_MAPPABLE_PROPS; ++i)
         if (xfer[i].type != TYPE_CLEAR)
             *ov++ = xfer[i];
@@ -577,22 +578,20 @@ update_waif_propdefs(Waif *waif)
 void
 free_waif(Waif *waif)
 {
-    int i, cnt;
 
     waif_class_count[waif->_class]--;
     if (waif_class_count[waif->_class] <= 0)
         waif_class_count.erase(waif->_class);
-
+    all_waifs.remove(waif);
+waif_count--;
     /* assert(refcount(waif) == 0) */
-    cnt = count_waif_propvals(waif);
+    const auto cnt = count_waif_propvals(waif);
     free_waif_propdefs(waif->propdefs);
-    for (i = 0; i < cnt; ++i)
+    for (int i = 0; i < cnt; ++i)
         free_var(waif->propvals[i]);
     if (waif->propvals)
         myfree(waif->propvals, M_WAIF_XTRA);
     myfree(waif, M_WAIF);
-    --waif_count;
-
 }
 
 /* Called from complex_var_dup().  Callers of var_dup() generally already
@@ -605,6 +604,41 @@ dup_waif(Waif *waif)
     update_waif_propdefs(waif);
     panic_moo("can't dup waif yet");
     return nullptr;
+}
+
+static package
+bf_waifs(Var arglist, Byte next, void *vdata, Objid progr)
+{
+//the first pointer points to all_waifs or filtered_waifs depending.
+list<Waif*>* waifs;
+list<Waif*> filtered_waifs;
+if (arglist.v.list[0].v.num == 1)
+{
+const auto parent = arglist.v.list[1];
+for (auto it: all_waifs)
+{
+auto cls = Var::new_obj(it->_class);
+if (db_object_isa(cls, parent))
+{
+filtered_waifs.push_back(it);
+}
+}
+waifs = &filtered_waifs;
+}
+else
+{
+waifs = &all_waifs;
+}
+
+free_var(arglist);
+auto vals = new_list(waifs->size());
+const auto itEnd = waifs->end();
+auto it = waifs->begin();
+for (int i = 1; it != itEnd; ++it, ++i)
+{
+vals.v.list[i] = var_ref(Var::new_waif((*it)));
+}
+return make_var_pack(vals);
 }
 
 static package
@@ -640,6 +674,7 @@ register_waif()
 {
     register_function("new_waif", 0, 0, bf_new_waif);
     register_function("waif_stats", 0, 0, bf_waif_stats);
+register_function("waifs", 0, 1, bf_waifs, TYPE_OBJ);
 }
 
 /* Waif property permissions are derived from the class object's property
@@ -648,9 +683,9 @@ register_waif()
  * db_prop_handle.
  */
 static int
-waif_property_allows(Waif *w, db_prop_handle h, Objid progr, db_prop_flag flag)
+waif_property_allows(const Waif *w, const db_prop_handle h, const Objid progr, const db_prop_flag flag)
 {
-    int flags = db_property_flags(h);
+    const int flags = db_property_flags(h);
 
     return (flags & flag) ||
            ((flags & PF_CHOWN) ? w->owner : db_property_owner(h)) == progr ||
@@ -665,9 +700,7 @@ waif_property_allows(Waif *w, db_prop_handle h, Objid progr, db_prop_flag flag)
 enum error
 waif_get_prop(Waif *w, const char *name, Var *prop, Objid progr)
 {
-    db_prop_handle h;
-    static Stream *s;
-    int idx;
+    static Stream *s = nullptr;
 
     update_waif_propdefs(w);
 
@@ -701,7 +734,7 @@ waif_get_prop(Waif *w, const char *name, Var *prop, Objid progr)
      * this property.  This will tell us more quickly if it doesn't
      * exist.
      */
-    idx = find_propval_offset(w, name, nullptr);
+    const auto idx = find_propval_offset(w, name, nullptr);
     switch (idx) {
         case -2:
             return E_PROPNF;
@@ -718,7 +751,7 @@ waif_get_prop(Waif *w, const char *name, Var *prop, Objid progr)
      * flags and owner.  Get the value from the class object if
      * the waif's value is clear.
      */
-    h = db_find_property(Var::new_obj(w->_class), name,
+    const auto h = db_find_property(Var::new_obj(w->_class), name,
                          prop->type == TYPE_CLEAR ? prop : nullptr);
     if (!h.ptr)
         panic_moo("waif propdef update failed in waif_get_prop");
@@ -734,12 +767,10 @@ waif_get_prop(Waif *w, const char *name, Var *prop, Objid progr)
 /* called from execute.c run() when setting a property value
  */
 enum error
-waif_put_prop(Waif *w, const char *name, Var val, Objid progr)
+            waif_put_prop(Waif *w, const char *name, const Var& val, Objid progr)
 {
-    db_prop_handle h;
-    static Stream *s;
-    int idx, pdef_idx;
-    Var *dest;
+    static Stream *s = nullptr;
+    Var *dest = nullptr;
 
     update_waif_propdefs(w);
 
@@ -772,7 +803,8 @@ waif_put_prop(Waif *w, const char *name, Var val, Objid progr)
      * this property.  This will tell us more quickly if it doesn't
      * exist.
      */
-    idx = find_propval_offset(w, name, &pdef_idx);
+    int pdef_idx = 0;
+    auto idx = find_propval_offset(w, name, &pdef_idx);
     switch (idx) {
         case -2:
             return E_PROPNF;
@@ -791,7 +823,7 @@ waif_put_prop(Waif *w, const char *name, Var val, Objid progr)
     /* If it exists, we have to find the class's def of it to get
      * flags and owner.
      */
-    h = db_find_property(Var::new_obj(w->_class), name, nullptr);
+    const auto h = db_find_property(Var::new_obj(w->_class), name, nullptr);
     if (!h.ptr)
         panic_moo("waif propdef update failed in waif_put_prop");
     else if (h.built_in != BP_NONE)
@@ -831,17 +863,14 @@ waif_put_prop(Waif *w, const char *name, Var val, Objid progr)
 int
 waif_bytes(Waif *w)
 {
-    int len;
-    int cnt;
-
     update_waif_propdefs(w);
 
     /* never need to count the propdefs because we're now guaranteed to
      * be sharing that with the class object which is billed for that
      * space
      */
-    len = sizeof(Waif);
-    cnt = count_waif_propvals(w);
+    int len = sizeof(Waif);
+    auto cnt = count_waif_propvals(w);
     while (cnt--)
         len += value_bytes(w->propvals[cnt]);
     return len;
@@ -853,27 +882,23 @@ static unsigned long n_saved_waifs;
 void
 waif_before_saving()
 {
-    int size;
-
-    size = sizeof(Waif *) * waif_count;
+    const auto size = sizeof(Waif *) * waif_count;
     saved_waifs = (Waif **) mymalloc(size, M_WAIF_XTRA);
     memset(saved_waifs, 0, size);
     n_saved_waifs = 0;
 }
 
 void
-write_waif(Var v)
+write_waif(const Var& v)
 {
     Waif *w = v.v.waif;
-    int index;
-    Num i, len;
     unsigned long map[WAIF_MAPSZ];
     Var *val;
 
     /* doesn't matter if it's a random number, because then the reverse
      * mapping will be wrong and we'll just ignore the index.
      */
-    index = w->waif_save_index;
+    auto index = w->waif_save_index;
     if (index < waif_count && saved_waifs[index] == w) {
         /* just refer to an old one */
         dbio_printf("r %d\n.\n", index);    /* XXX 1.9 terminator*/
@@ -904,9 +929,10 @@ write_waif(Var v)
      * in output format so that it can be changed between dbsave/load
      * without ill effects.
      */
-    len = w->propdefs ? w->propdefs->length : 0;
+    const auto len = w->propdefs ? w->propdefs->length : 0;
     dbio_write_num(len);
     val = w->propvals;
+    Num i = 0;
     for (i = 0; i < len; ++i) {
         if ((i < N_MAPPABLE_PROPS) ? PROP_MAPPED(map, i) :
                 val->type != TYPE_CLEAR) {
@@ -937,11 +963,9 @@ waif_after_saving()
 void
 waif_before_loading()
 {
-    int size;
-
     /* woop woop gross variable reuse */
     n_saved_waifs = 256;
-    size = sizeof(Waif *) * n_saved_waifs;
+    const auto size = sizeof(Waif *) * n_saved_waifs;
     saved_waifs = (Waif **) mymalloc(size, M_WAIF_XTRA);
     memset(saved_waifs, 0, size);
 }
@@ -974,10 +998,9 @@ read_waif()
     /* Extend the table by doubling its size if we've filled it.
      */
     if (waif_count == n_saved_waifs) {
-        int size;
 
         n_saved_waifs *= 2;
-        size = sizeof(Waif *) * n_saved_waifs;
+        int size = sizeof(Waif *) * n_saved_waifs;
         saved_waifs = (Waif **) myrealloc(saved_waifs, size,
                                           M_WAIF_XTRA);
         size /= 2;
@@ -1003,6 +1026,7 @@ read_waif()
         res.v.waif->map[i] = 0;
     propdefs_length = dbio_read_num();
     waif_class_count[res.v.waif->_class]++;
+    all_waifs.push_back(res.v.waif);
 
     /* Read propvals into the `packable' array until we run out of
      * mappable props, then allocate the finished value array and

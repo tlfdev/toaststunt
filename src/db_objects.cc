@@ -584,7 +584,7 @@ db_renumber_object(Objid old)
 }
 
 int
-db_object_bytes(Var obj)
+db_object_bytes(const Var& obj)
 {
     Object *o = dbpriv_dereference(obj);
     int i, len, count;
@@ -681,7 +681,7 @@ db_object_bytes(Var obj)
     }                                   \
     \
     Var                                 \
-    db_##name(Var obj, bool full)                       \
+    db_##name(const Var& obj, bool full)                       \
     {                                   \
         Object *o;                              \
         int n, i = 0;                           \
@@ -1177,7 +1177,7 @@ dbpriv_set_all_users(Var v)
 }
 
 int
-db_object_isa(const Var object, const Var parent)
+db_object_isa(const Var& object, const Var& parent)
 {
     if (equality(object, parent, 0))
         return 1;

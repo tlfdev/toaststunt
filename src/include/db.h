@@ -27,13 +27,12 @@
 static inline bool
 is_list_of_objs(const Var& v, bool include_waifs=false)
 {
-    int i = 0;;
 
     if (v.type != TYPE_LIST)
 	return false;
 
     const auto length = v.v.list[0].v.num;
-    for (i = 1; i <= length; i++)
+    for (int i = 1; i <= length; i++)
     {
         const auto vartype = v.v.list[i].type;
     if (include_waifs && vartype == TYPE_WAIF)
@@ -152,7 +151,7 @@ extern Objid db_renumber_object(Objid);
 				 * object number.  Returns its new number.
 				 */
 
-extern int db_object_bytes(Var);
+extern int db_object_bytes(const Var&);
 				/* Returns the number of bytes of memory
 				 * currently required in order to represent the
 				 * given object and all of its verbs and
@@ -167,7 +166,7 @@ extern Var db_ancestors(const Var&, bool);
 				 * operating on it.
 				 */
 
-extern Var db_descendants(Var, bool);
+extern Var db_descendants(const Var&, bool);
 				/* Returns a list of the descendants of the
 				 * given object.  db_descendants() does not/
 				 * can not free the returned list.  The caller
@@ -175,7 +174,7 @@ extern Var db_descendants(Var, bool);
 				 * operating on it.
 				 */
 
-extern Var db_all_locations(Var, bool);
+extern Var db_all_locations(const Var&, bool);
 				/* Returns a list of all objects that
 				 * contain the given object.
 				 * db_all_locations() does not/can not free the
@@ -183,7 +182,7 @@ extern Var db_all_locations(Var, bool);
 				 * free it once it has finished operating on it.
 				 */
 
-extern Var db_all_contents(Var, bool);
+extern Var db_all_contents(const Var&, bool);
 				/* Returns a list of all objects that are
 				 * contained by the given object.
 				 * db_all_contents() does not/can not free the
@@ -310,7 +309,7 @@ extern Var db_all_users(void);
 				 * to make it persistent.
 				 */
 
-extern int db_object_isa(const Var, const Var);
+extern int db_object_isa(const Var&, const Var&);
 
 
 /**** properties *****/
