@@ -27,3 +27,8 @@ test/executables/sleep
 test/executables/echo
 CMakeSettings.json
 .vs
+discord-channel-bridge
+startdiscord.sh
+*.db*
+*.log*
+
