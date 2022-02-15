@@ -1004,8 +1004,8 @@ static package
 bf_isa(Var arglist, Byte next, void *vdata, Objid progr)
 {   /* (object, parent, return_object) */
     Var object = arglist.v.list[1];
-    Var parent = arglist.v.list[2];
-    bool return_obj = (arglist.v.list[0].v.num > 2 && is_true(arglist.v.list[3]));
+    const Var parent = arglist.v.list[2];
+    const bool return_obj = (arglist.v.list[0].v.num > 2 && is_true(arglist.v.list[3]));
 
     if (!object.is_object() || (!is_obj_or_list_of_objs(parent) && parent.type != TYPE_ANON)) {
         free_var(arglist);

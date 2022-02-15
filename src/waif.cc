@@ -609,36 +609,48 @@ dup_waif(Waif *waif)
 static package
 bf_waifs(Var arglist, Byte next, void *vdata, Objid progr)
 {
-//the first pointer points to all_waifs or filtered_waifs depending.
-list<Waif*>* waifs;
-list<Waif*> filtered_waifs;
-if (arglist.v.list[0].v.num == 1)
-{
-const auto parent = arglist.v.list[1];
-for (auto it: all_waifs)
-{
-auto cls = Var::new_obj(it->_class);
-if (db_object_isa(cls, parent))
-{
-filtered_waifs.push_back(it);
-}
-}
-waifs = &filtered_waifs;
-}
-else
-{
-waifs = &all_waifs;
-}
+    if (!is_wizard(progr)) {
+        free_var(arglist);
+        return make_error_pack(E_PERM);
+    }
 
-free_var(arglist);
-auto vals = new_list(waifs->size());
-const auto itEnd = waifs->end();
-auto it = waifs->begin();
-for (int i = 1; it != itEnd; ++it, ++i)
-{
-vals.v.list[i] = var_ref(Var::new_waif((*it)));
-}
-return make_var_pack(vals);
+    //the first pointer points to all_waifs or filtered_waifs depending on if we're filtering.
+    list<Waif*>* waifs;
+    list<Waif*> filtered_waifs;
+
+    if (arglist.v.list[0].v.num == 1)
+    {
+        const auto parent = arglist.v.list[1];
+        if (!parent.is_object())
+        {
+            free_var(arglist);
+            return make_error_pack(E_TYPE);
+        }
+
+    for (auto it: all_waifs)
+    {
+        auto cls = Var::new_obj(it->_class);
+        if (db_object_isa(cls, parent))
+        {
+            filtered_waifs.push_back(it);
+        }
+    }
+        waifs = &filtered_waifs;
+        }
+    else
+    {
+        waifs = &all_waifs;
+    }
+
+    free_var(arglist);
+    auto vals = new_list(waifs->size());
+    const auto itEnd = waifs->end();
+    auto it = waifs->begin();
+    for (int i = 1; it != itEnd; ++it, ++i)
+    {
+        vals.v.list[i] = var_ref(Var::new_waif((*it)));
+    }
+    return make_var_pack(vals);
 }
 
 static package
