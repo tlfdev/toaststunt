@@ -629,6 +629,10 @@ bf_waifs(Var arglist, Byte next, void *vdata, Objid progr)
 
     for (auto it: all_waifs)
     {
+        if (it->_class == NOTHING)
+        {
+            continue;
+        }
         auto cls = Var::new_obj(it->_class);
         if (db_object_isa(cls, parent))
         {
