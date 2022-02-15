@@ -676,8 +676,8 @@ recycle_waifs()
         }
     }
     for (auto x : removals) {
-        free_waif(x);
         destroyed_waifs.erase(x);
+        free_waif(x);
     }
 }
 
