@@ -921,6 +921,14 @@ static package bf_strmsub(Var arglist, Byte next, void *vdata, Objid progr)
     return make_var_pack(finalResult);
 }
 
+static package bf_hostname(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    free_var(arglist);
+    char hostname[512]{0};
+    gethostname(hostname, sizeof(hostname));
+    return make_var_pack(Var::new_string(hostname));
+}
+
 void register_sorressean_extensions()
 {
     register_function("assoc", 2, 3, bf_assoc, TYPE_ANY, TYPE_LIST, TYPE_INT);
@@ -949,4 +957,5 @@ void register_sorressean_extensions()
     register_function("ispunct", 1, 1, bf_ispunct, TYPE_STR);
     register_function("map_get_recursive", 2, 2, bf_map_get_recursive, TYPE_LIST, TYPE_MAP);
     register_function("strmsub", 2, 4, bf_strmsub, TYPE_STR, TYPE_LIST, TYPE_INT, TYPE_STR);
+register_function("hostname", 0, 0, bf_hostname);
 }
