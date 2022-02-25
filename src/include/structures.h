@@ -205,7 +205,7 @@ bool is_error() const {
 return TYPE_ERR == type;
 }
 
-    static Var new_error(const error err)
+    static inline Var new_error(const error err)
     {
         Var r;
         r.type = TYPE_ERR;
@@ -213,7 +213,7 @@ return TYPE_ERR == type;
         return r;
     }
 
-    static Var
+    static inline Var
     new_int(const Num num) {
 	Var v;
 	v.type = TYPE_INT;
@@ -221,7 +221,7 @@ return TYPE_ERR == type;
 	return v;
     }
 
-    static Var
+    static inline Var
         new_float(const double& d)
         {
             Var v;
@@ -230,12 +230,12 @@ return TYPE_ERR == type;
             return v;
         }
 
-    bool
+    inline bool
     is_obj() const {
 	return TYPE_OBJ == type;
     }
 
-static Var new_string(const char* string)
+static inline Var new_string(const char* string)
 {
 	Var v;
 	v.type = TYPE_STR;
@@ -243,7 +243,7 @@ static Var new_string(const char* string)
 	return v;
 }
 
-    static Var
+    static inline Var
     new_obj(const Objid &obj) {
 	Var v;
 	v.type = TYPE_OBJ;
@@ -251,12 +251,12 @@ static Var new_string(const char* string)
 	return v;
     }
 
-    bool
+    inline bool
     is_str() const {
 	return TYPE_STR == type;
     }
 
-    static Var
+    static inline Var
     new_waif(Waif *waif) {
     Var v;
     v.type = TYPE_WAIF;
@@ -264,7 +264,7 @@ static Var new_string(const char* string)
     return v;
     }
 
-    static Var
+    static inline Var
     new_bool(const int value) {
         Var v;
         v.type = TYPE_BOOL;

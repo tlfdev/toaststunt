@@ -26,8 +26,9 @@
 #include "structures.h"
 #include "utils.h"
 
+static int refcount_overheads[M_MAXIMUM];
 static inline int
-refcount_overhead(const Memory_Type type)
+calculate_refcount_overhead(const Memory_Type type)
 {
     /* These are the only allocation types that are addref()'d.
      * As long as we're living on the wild side, avoid getting the
@@ -64,6 +65,21 @@ refcount_overhead(const Memory_Type type)
 #endif
 
     return total;
+}
+
+void
+calculate_all_refcount_overheads()
+{
+for (int i = 0; i < M_MAXIMUM; ++i)
+{
+refcount_overheads[i]=calculate_refcount_overhead(static_cast<Memory_Type>(i));
+}
+}
+
+static inline int
+refcount_overhead(const Memory_Type type)
+{
+return refcount_overheads[type];
 }
 
 void *
