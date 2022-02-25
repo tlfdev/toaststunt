@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.2)
 set(VERSION_MAJOR 2)
 set(VERSION_MINOR 8)
 set(VERSION_RELEASE 0)
-set(VERSION_EXT "_18-s22_02_15")
+set(VERSION_EXT "_18-s22_02_24")
 project(ToastStunt VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_RELEASE} LANGUAGES CXX C)
 
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/CMakeModules/")
@@ -47,11 +47,11 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_C_STANDARD 11)
 
 # These flags are shared by the RELEASE and WARN build types.
-set(SHARED_COMPILE_FLAGS "-march=native -O3 -flto -pedantic -Wall")
+set(SHARED_COMPILE_FLAGS "-pedantic -Wall")
 
 # The default for non-developers: Optimization enabled and all warnings silenced.
-set(CMAKE_C_FLAGS_RELEASE   "-O3 ${CMAKE_C_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS} -w -march=native")
-set(CMAKE_CXX_FLAGS_RELEASE "-O3 ${CMAKE_CXX_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS} -w -march=native -flto")
+set(CMAKE_C_FLAGS_RELEASE   "-march=native -flto -O3 ${CMAKE_C_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS}")
+set(CMAKE_CXX_FLAGS_RELEASE "-O3 -flto -march=native ${CMAKE_CXX_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS}")
 
 # The normal LambdaMOO way: Optimizations and warnings enabled
 set(CMAKE_C_FLAGS_WARN   "${SHARED_COMPILE_FLAGS} -Wall -Wno-unused-parameter -Wno-sign-compare -Wno-switch")
