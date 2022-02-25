@@ -47,11 +47,16 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_C_STANDARD 11)
 
 # These flags are shared by the RELEASE and WARN build types.
-set(SHARED_COMPILE_FLAGS "-pedantic -Wall")
+set(SHARED_COMPILE_FLAGS "-pedantic -Wall -Wextra")
 
 # The default for non-developers: Optimization enabled and all warnings silenced.
 set(CMAKE_C_FLAGS_RELEASE   "-march=native -flto -O3 ${CMAKE_C_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS}")
 set(CMAKE_CXX_FLAGS_RELEASE "-O3 -flto -march=native ${CMAKE_CXX_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS}")
+#make debugging easier.
+set(CMAKE_C_FLAGS_DEBUG "-march=native -O2 ${CMAKE_C_FLAGS_DEBUG} ${SHARED_COMPILE_FLAGS} -Wa,--gstabs -save-temps")
+set(CMAKE_CXX_FLAGS_DEBUG "-O2 -march=native ${CMAKE_CXX_FLAGS_DEBUG} ${SHARED_COMPILE_FLAGS} -Wa,--gstabs -save-temps")
+
+
 
 # The normal LambdaMOO way: Optimizations and warnings enabled
 set(CMAKE_C_FLAGS_WARN   "${SHARED_COMPILE_FLAGS} -Wall -Wno-unused-parameter -Wno-sign-compare -Wno-switch")

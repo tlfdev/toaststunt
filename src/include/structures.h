@@ -177,31 +177,47 @@ typedef struct Waif {
     var_type type;
 
     bool
-    is_complex()  const {
+    is_complex()  const noexcept {
 	return TYPE_COMPLEX_FLAG & type;
     }
 
     bool
-    is_none() const {
+    is_none() const noexcept {
 	return TYPE_NONE == type;
     }
 
-    bool
-    is_collection() const {
-	return TYPE_LIST == type || TYPE_MAP == type || TYPE_ANON == type;
+    inline bool
+    is_collection() const noexcept {
+    switch(type)
+    {
+        case TYPE_LIST:
+        case TYPE_MAP:
+        case TYPE_ANON: //wtf?
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    inline bool
+    is_object() const noexcept {
+        switch(type)
+        {
+            case TYPE_OBJ:
+            case TYPE_WAIF:
+            case TYPE_ANON:
+                return true;
+            default:
+                return false;
+            }
     }
 
     bool
-    is_object() const {
-	return TYPE_OBJ == type || TYPE_ANON == type || TYPE_WAIF == type;
-    }
-
-    bool
-    is_int() const {
+    is_int() const noexcept {
 	return TYPE_INT == type;
     }
 
-bool is_error() const {
+bool is_error() const noexcept {
 return TYPE_ERR == type;
 }
 
@@ -231,7 +247,7 @@ return TYPE_ERR == type;
         }
 
     inline bool
-    is_obj() const {
+    is_obj() const noexcept {
 	return TYPE_OBJ == type;
     }
 
@@ -252,7 +268,7 @@ static inline Var new_string(const char* string)
     }
 
     inline bool
-    is_str() const {
+    is_str() const noexcept {
 	return TYPE_STR == type;
     }
 
