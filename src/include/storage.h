@@ -125,7 +125,7 @@ typedef enum Memory_Type {
     M_WAIF, M_WAIF_XTRA,
 
     /* to be used when no more specific type applies */
-    M_STRUCT, M_ARRAY,M_MAXIMUM
+    M_STRUCT, M_ARRAY
 } Memory_Type;
 
 extern char *str_dup(const char *);
@@ -150,7 +150,7 @@ free_str(const char *s)
 #define memo_strlen(X)		((void)0, (((int *)(X))[MEMO_OFFSET]))
 #else
 #define memo_strlen(X)		strlen(X)
+
 #endif /* MEMO_STRLEN */
-extern void calculate_all_refcount_overheads();
 
 #endif				/* Storage_h */

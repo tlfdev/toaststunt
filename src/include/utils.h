@@ -52,9 +52,6 @@ free_var(Var v)
 	complex_free_var(v);
 }
 
-static inline Var var_ref(const Var& v) __attribute((hot));
-static inline Var var_dup(const Var& v) __attribute((hot));
-
 static inline Var
 var_ref(const Var& v)
 {

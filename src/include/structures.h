@@ -221,7 +221,7 @@ bool is_error() const noexcept {
 return TYPE_ERR == type;
 }
 
-    static inline Var new_error(const error err)
+    static Var new_error(const error err)
     {
         Var r;
         r.type = TYPE_ERR;
@@ -229,7 +229,7 @@ return TYPE_ERR == type;
         return r;
     }
 
-    static inline Var
+    static Var
     new_int(const Num num) {
 	Var v;
 	v.type = TYPE_INT;
@@ -237,7 +237,7 @@ return TYPE_ERR == type;
 	return v;
     }
 
-    static inline Var
+    static Var
         new_float(const double& d)
         {
             Var v;
@@ -251,7 +251,7 @@ return TYPE_ERR == type;
 	return TYPE_OBJ == type;
     }
 
-static inline Var new_string(const char* string)
+static Var new_string(const char* string)
 {
 	Var v;
 	v.type = TYPE_STR;
@@ -259,7 +259,7 @@ static inline Var new_string(const char* string)
 	return v;
 }
 
-    static inline Var
+    static Var
     new_obj(const Objid &obj) {
 	Var v;
 	v.type = TYPE_OBJ;
@@ -272,7 +272,7 @@ static inline Var new_string(const char* string)
 	return TYPE_STR == type;
     }
 
-    static inline Var
+    static Var
     new_waif(Waif *waif) {
     Var v;
     v.type = TYPE_WAIF;
@@ -280,7 +280,7 @@ static inline Var new_string(const char* string)
     return v;
     }
 
-    static inline Var
+    static Var
     new_bool(const int value) {
         Var v;
         v.type = TYPE_BOOL;
