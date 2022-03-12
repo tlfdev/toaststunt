@@ -102,7 +102,7 @@ enum Expr_Kind {
     EXPR_MAP,
     EXPR_FIRST, EXPR_LAST,
     EXPR_BITOR, EXPR_BITAND, EXPR_BITXOR,
-    EXPR_BITSHL, EXPR_BITSHR, EXPR_COMPLEMENT,
+    EXPR_BITSHL, EXPR_BITSHR, EXPR_COMPLEMENT, EXPR_IS,
     SizeOf_Expr_Kind		/* The last element is also the number of elements... */
 };
 

@@ -2880,7 +2880,25 @@ else if (obj.type == TYPE_##t1) {           \
                             PUSH(ans);
                     }
                     break;
-
+                    case EOP_IS:
+                    {
+                        Var rhs = POP();
+                        Var lhs = POP();
+                        if (lhs.type != TYPE_OBJ && lhs.type != TYPE_WAIF || rhs.type != TYPE_OBJ)
+                        {
+                            free_var(lhs);
+                            free_var(rhs);
+                            PUSH_TYPE_MISMATCH((lhs.type != TYPE_OBJ && lhs.type != TYPE_WAIF) ? rhs.type:lhs.type, TYPE_OBJ);
+                        }
+                        else
+                        {
+                            const Var ans = Var::new_int(db_object_isa(lhs, rhs));
+                            free_var(lhs);
+                            free_var(rhs);
+                            PUSH(ans);
+                        }
+                    }
+                    break;
                     case EOP_COMPLEMENT:
                     {
                         Var arg, ans;

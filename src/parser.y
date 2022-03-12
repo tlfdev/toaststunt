@@ -98,7 +98,7 @@ static void     check_loop_name(const char *, enum loop_exit_kind);
 %token  <string> tSTRING tID
 %token  <error> tERROR
 %token  tIF tELSE tELSEIF tENDIF tFOR tIN tENDFOR tRETURN tFORK tENDFORK
-%token  tWHILE tENDWHILE tTRY tENDTRY tEXCEPT tFINALLY tANY tBREAK tCONTINUE
+%token  tWHILE tENDWHILE tTRY tENDTRY tEXCEPT tFINALLY tANY tBREAK tCONTINUE tIS
 
 %token  tTO tARROW tMAP
 
@@ -110,6 +110,7 @@ static void     check_loop_name(const char *, enum loop_exit_kind);
 %left   tBITSHL tBITSHR
 %left   '+' '-'
 %left   '*' '/' '%'
+%left tIs
 %right  '^'
 %left   '!' '~' tUNARYMINUS
 %nonassoc '.' ':' '[' '$'
@@ -630,6 +631,10 @@ const auto result = number_func_by_name($1);
 	| expr tGE expr
 		{
 		    $$ = alloc_binary(EXPR_GE, $1, $3);
+		}
+	| expr tIS expr
+		{
+		    $$ = alloc_binary(EXPR_IS, $1, $3);
 		}
 	| expr tIN expr
 		{

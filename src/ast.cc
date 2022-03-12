@@ -300,6 +300,7 @@ free_expr(Expr * expr)
         case EXPR_BITXOR:
         case EXPR_BITSHL:
         case EXPR_BITSHR:
+        case EXPR_IS:
             free_expr(expr->e.bin.lhs);
             free_expr(expr->e.bin.rhs);
             break;

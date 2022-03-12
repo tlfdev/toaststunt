@@ -38,7 +38,7 @@ enum Extended_Opcode {
 
     /* bitwise operators */
     EOP_BITOR, EOP_BITAND, EOP_BITXOR,
-    EOP_BITSHL, EOP_BITSHR, EOP_COMPLEMENT,
+    EOP_BITSHL, EOP_BITSHR, EOP_COMPLEMENT, EOP_IS,
 
     Last_Extended_Opcode = 255
 };

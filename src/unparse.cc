@@ -240,7 +240,7 @@ static struct prec prec_table[] =
     {EXPR_GT, 4},
     {EXPR_GE, 4},
     {EXPR_IN, 4},
-
+    {EXPR_IS, 4},
     {EXPR_BITOR, 5},
     {EXPR_BITAND, 5},
     {EXPR_BITXOR, 5},
@@ -287,23 +287,24 @@ static struct binop binop_table[] =
     {EXPR_IN, " in "},
     {EXPR_OR, " || "},
     {EXPR_AND, " && "},
-    {EXPR_EQ, " == "},
-    {EXPR_NE, " != "},
+    {EXPR_EQ, "=="},
+    {EXPR_NE, "!="},
     {EXPR_LT, " < "},
     {EXPR_LE, " <= "},
     {EXPR_GT, " > "},
     {EXPR_GE, " >= "},
-    {EXPR_PLUS, " + "},
-    {EXPR_MINUS, " - "},
-    {EXPR_TIMES, " * "},
-    {EXPR_DIVIDE, " / "},
-    {EXPR_MOD, " % "},
-    {EXPR_EXP, " ^ "},
+    {EXPR_PLUS, "+"},
+    {EXPR_MINUS, "-"},
+    {EXPR_TIMES, "*"},
+    {EXPR_DIVIDE, "/"},
+    {EXPR_MOD, "%"},
+    {EXPR_EXP, "^"},
     {EXPR_BITOR, " |. "},
     {EXPR_BITAND, " &. "},
     {EXPR_BITXOR, " ^. "},
     {EXPR_BITSHL, " << "},
-    {EXPR_BITSHR, " >> "}
+    {EXPR_BITSHR, " >> "},
+    {EXPR_IS, " is "}
 };
 
 static const char *binop_string[SizeOf_Expr_Kind];
@@ -695,6 +696,7 @@ unparse_expr(Stream * str, Expr * expr)
         case EXPR_BITXOR:
         case EXPR_BITSHL:
         case EXPR_BITSHR:
+        case EXPR_IS:
             bracket_lt(str, expr->kind, expr->e.bin.lhs);
             stream_add_string(str, binop_string[expr->kind]);
             bracket_le(str, expr->kind, expr->e.bin.rhs);

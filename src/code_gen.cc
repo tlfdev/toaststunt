@@ -717,6 +717,14 @@ generate_expr(Expr * expr, State * state)
             pop_stack(1, state);
         }
         break;
+        case EXPR_IS:
+        {
+            generate_expr(expr->e.bin.lhs, state);
+            generate_expr(expr->e.bin.rhs, state);
+            emit_extended_byte(EOP_IS, state);
+            pop_stack(1, state);
+            break;
+        }
         case EXPR_EXP:
         case EXPR_BITOR:
         case EXPR_BITAND:

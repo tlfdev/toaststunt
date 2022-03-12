@@ -868,6 +868,9 @@ finish_indexed_assignment:
                         goto finish_extended_binary;
                     case EOP_BITSHR:
                         kind = EXPR_BITSHR;
+                        goto finish_extended_binary;
+                    case EOP_IS:
+                        kind = EXPR_IS;
 finish_extended_binary:
                         e = pop_expr();
                         e = alloc_binary(kind, pop_expr(), e);
