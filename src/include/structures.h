@@ -145,8 +145,8 @@ struct WaifPropdefs;
 #define WAIF_MAPSZ	3
 #endif
 
-    Var str_dup_to_var(const char *s);
-    Var str_ref_to_var(const char *s);
+    Var str_dup_to_var(const char *s) noexcept;
+    Var str_ref_to_var(const char *s) noexcept;
 typedef struct Waif {
     Objid			        _class;
     Objid			        owner;
@@ -221,7 +221,7 @@ bool is_error() const noexcept {
 return TYPE_ERR == type;
 }
 
-    static Var new_error(const error err)
+    static Var new_error(const error err) noexcept
     {
         Var r;
         r.type = TYPE_ERR;
@@ -230,7 +230,7 @@ return TYPE_ERR == type;
     }
 
     static Var
-    new_int(const Num num) {
+    new_int(const Num num) noexcept {
 	Var v;
 	v.type = TYPE_INT;
 	v.v.num = num;
@@ -238,7 +238,7 @@ return TYPE_ERR == type;
     }
 
     static Var
-        new_float(const double& d)
+        new_float(const double& d) noexcept
         {
             Var v;
             v.type = TYPE_FLOAT;
@@ -251,7 +251,7 @@ return TYPE_ERR == type;
 	return TYPE_OBJ == type;
     }
 
-static Var new_string(const char* string)
+static Var new_string(const char* string) noexcept
 {
 	Var v;
 	v.type = TYPE_STR;
@@ -260,7 +260,7 @@ static Var new_string(const char* string)
 }
 
     static Var
-    new_obj(const Objid &obj) {
+    new_obj(const Objid &obj) noexcept {
 	Var v;
 	v.type = TYPE_OBJ;
 	v.v.obj = obj;
@@ -273,7 +273,7 @@ static Var new_string(const char* string)
     }
 
     static Var
-    new_waif(Waif *waif) {
+    new_waif(Waif *waif) noexcept {
     Var v;
     v.type = TYPE_WAIF;
     v.v.waif = waif;
@@ -281,7 +281,7 @@ static Var new_string(const char* string)
     }
 
     static Var
-    new_bool(const int value) {
+    new_bool(int value) noexcept {
         Var v;
         v.type = TYPE_BOOL;
         v.v.truth = value ? true : false;
@@ -290,7 +290,7 @@ static Var new_string(const char* string)
 };
 
 inline Var
-str_dup_to_var(const char *s)
+str_dup_to_var(const char *s) noexcept
 {
     Var r;
 
@@ -301,7 +301,7 @@ str_dup_to_var(const char *s)
 }
 
 inline Var
-str_ref_to_var(const char *s)
+str_ref_to_var(const char *s) noexcept
 {
     Var r;
 

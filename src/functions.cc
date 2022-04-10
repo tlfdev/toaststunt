@@ -115,7 +115,8 @@ register_bi_functions()
         register_spellcheck,
         register_curl,
                 register_sorressean_extensions,
-                register_vcl_extensions
+                register_vcl_extensions,
+register_lru_cache
     };
     for (const auto& callback : registry_callbacks)
     {

@@ -53,7 +53,7 @@ free_var(Var v)
 }
 
 static inline Var
-var_ref(const Var& v)
+var_ref(const Var& v) noexcept
 {
     if (v.is_complex())
 	return complex_var_ref(v);
@@ -62,7 +62,7 @@ var_ref(const Var& v)
 }
 
 static inline Var
-var_dup(const Var& v)
+var_dup(const Var& v) noexcept
 {
     if (v.is_complex())
 	return complex_var_dup(v);
@@ -70,8 +70,8 @@ var_dup(const Var& v)
 	return v;
 }
 
-extern int is_true(const Var& v) __attribute((hot));
-extern int compare(const Var& lhs, const Var& rhs, const int case_matters) __attribute((hot));
+extern int is_true(const Var& v) noexcept __attribute((hot));
+extern int compare(const Var& lhs, const Var& rhs, const int case_matters) noexcept __attribute((hot));
 extern int equality(const Var& lhs, const Var& rhs, const int case_matters) __attribute((hot));
 
 extern void stream_add_strsub(Stream *, const char *, const char *, const char *, int);

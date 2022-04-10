@@ -390,7 +390,7 @@ var_refcount(Var& v)
 }
 
 int
-is_true(const Var& v)
+is_true(const Var& v) noexcept
 {
     switch (v.type)
     {
@@ -417,7 +417,7 @@ is_true(const Var& v)
  * (nor other collection types, for the time being).
  */
 int
-compare(const Var &lhs, const Var &rhs, const int case_matters)
+compare(const Var &lhs, const Var &rhs, const int case_matters) noexcept
 {
     if (lhs.type == rhs.type) {
        switch (lhs.type) {

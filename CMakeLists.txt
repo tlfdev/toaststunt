@@ -47,7 +47,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_C_STANDARD 11)
 
 # These flags are shared by the RELEASE and WARN build types.
-set(SHARED_COMPILE_FLAGS "-pedantic -Wall -Wextra -Wno-unused-variable")
+set(SHARED_COMPILE_FLAGS "")
 
 # The default for non-developers: Optimization enabled and all warnings silenced.
 set(CMAKE_C_FLAGS_RELEASE   "-march=native -flto -O3 ${CMAKE_C_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS}")
@@ -219,7 +219,9 @@ set(src_CXXSRCS
     src/spellcheck.cc
 	src/extension-sorressean.cc
 		src/extension-vcl.cpp
-    src/curl.cc)
+    src/curl.cc
+src/cache.cc
+)
 
 set(src_GRAMMAR
     ${BISON_MOOParser_OUTPUTS})

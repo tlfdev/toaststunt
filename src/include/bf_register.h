@@ -47,3 +47,4 @@ extern void register_sorressean_extensions();
 extern void register_vcl_extensions();
 extern void register_curl();
 extern void register_name_lookup();
+extern void register_lru_cache();
