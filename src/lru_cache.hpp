@@ -36,22 +36,22 @@ public:
     {
     }
 
-    inline int Hits() const noexcept
+    int Hits() const
     {
         return m_hits;
     }
 
-    inline int Misses() const noexcept
+    int Misses() const
     {
         return m_misses;
     }
 
-    inline int Limit() const noexcept
+    int Limit() const
     {
         return m_limit;
     }
 
-    inline int Count() const noexcept
+    int Count() const
     {
         return m_items.size();
     }
@@ -104,5 +104,12 @@ public:
             }
         return true;
     }
+
+    void Flush()
+    {
+        m_items.clear();
+        m_lookup.clear();
+    }
+
 };
 #endif
