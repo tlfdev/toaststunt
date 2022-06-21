@@ -16,6 +16,8 @@
  *****************************************************************************/
 
 #include <stdarg.h>
+#include <chrono>
+#include <algorithm>
 #include <vector>
 #include <functional>
 #include <unordered_map>
@@ -42,6 +44,19 @@ using namespace std;
 
 typedef function<void()> registry;
 
+struct ProfileData {
+int fnum;
+unsigned long long int totalCalls;
+double averageTime;
+double totalTime;
+ProfileData():
+fnum(0), totalCalls(0), averageTime(0.0), totalTime(0.0)
+{
+}
+};
+
+vector<ProfileData> profiling;
+
 struct bft_entry {
     const char *name;
     const char *protect_str;
@@ -64,6 +79,9 @@ static void add_functions_to_table ()
     const auto function_count = bf_table.size();
     for (size_t index = 0; index < function_count; ++index)
     {
+ProfileData pdata;
+pdata.fnum = index;
+profiling.push_back(pdata);
         const auto name = bf_table[index].name;
         id_to_name[index] = name;
         name_to_id[name] = index;
@@ -293,7 +311,15 @@ const auto num_args = args[0].v.num;
     /*
      * do the function
      */
-    return (*(f.func)) (arglist, func_pc, vdata, progr);
+
+profiling[n].totalCalls++;
+const auto start = chrono::high_resolution_clock::now();
+    const auto result = (*(f.func)) (arglist, func_pc, vdata, progr);
+const auto end = chrono::high_resolution_clock::now();
+const auto elapsed = chrono::duration_cast<chrono::nanoseconds>(end - start).count();
+profiling[n].totalTime += elapsed;
+profiling[n].averageTime = profiling[n].totalTime/(double)profiling[n].totalCalls;
+return result;
     /* f->func is responsible for freeing/using up arglist. */
 }
 
@@ -495,6 +521,54 @@ function_description(const int i)
     return r;
 }
 
+static const Var name_key = str_dup_to_var("name");
+static const Var calls_key = str_dup_to_var("calls");
+static const Var average_key = str_dup_to_var("average");
+static const Var total_key = str_dup_to_var("total");
+
+static package
+bf_function_stats(Var arglist, Byte next, void *vdata, Objid progr)
+{
+const string key = (memo_strlen(arglist.v.list[1].v.str) ? arglist.v.list[1].v.str : "average");
+free_var(arglist);
+if (key != "average" && key != "calls" && key != "total")
+{
+return make_error_pack(E_INVARG);
+}
+
+vector<ProfileData> data = profiling;
+if (key == "average")
+{
+sort(data.begin(), data.end(), [](const ProfileData& lhs, const ProfileData& rhs) { return lhs.averageTime < rhs.averageTime; });
+}
+else if (key == "calls")
+{
+sort(data.begin(), data.end(), [](const ProfileData& lhs, const ProfileData& rhs) { return lhs.totalCalls < rhs.totalCalls; });
+}
+else
+{
+sort(data.begin(), data.end(), [](const ProfileData& lhs, const ProfileData& rhs) { return lhs.totalTime < rhs.totalTime; });
+}
+
+Var result = new_list(0);
+for (const auto& pd: profiling)
+{
+if (pd.totalCalls == 0)
+{
+continue;
+}
+
+auto map = new_map();
+const auto name = bf_table[pd.fnum].name;
+map=mapinsert(map, var_ref(name_key), str_dup_to_var(name));
+map=mapinsert(map, var_ref(calls_key), Var::new_int(pd.totalCalls));
+map=mapinsert(map, var_ref(average_key), Var::new_float(pd.averageTime/1000.0));
+map=mapinsert(map, var_ref(total_key), Var::new_float(pd.totalTime/1000.0));
+result = listappend(result, map);
+}
+return make_var_pack(result);
+}
+
 static package
 bf_function_info(Var arglist, Byte next, void *vdata, Objid progr)
 {
@@ -588,5 +662,6 @@ void
 register_functions(void)
 {
     register_function("function_info", 0, 1, bf_function_info, TYPE_STR);
+register_function("function_stats", 1, 1, bf_function_stats, TYPE_STR);
     register_function("load_server_options", 0, 0, bf_load_server_options);
 }

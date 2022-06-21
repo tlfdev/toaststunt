@@ -205,13 +205,13 @@ bf_cache_stats(Var arglist, Byte next, void *vdata, Objid progr)
     for (auto it = pools.cbegin(); it != itEnd; ++it, ++placeholder)
         {
             Var data = new_map();
-            data =mapinsert(data, name_key, Var::new_string(it->first.c_str()));
+            data =mapinsert(data, var_ref(name_key), Var::new_string(it->first.c_str()));
             const auto value = it->second;
-            data = mapinsert(data, limit_key, Var::new_int(value->Limit()));
-            data = mapinsert(data, hits_key, Var::new_int(value->Hits()));
-            data = mapinsert(data, misses_key, Var::new_int(value->Misses()));
-            data=mapinsert(data, count_key, Var::new_int(value->Count()));
-            results.v.list[placeholder] = var_ref(data);
+            data = mapinsert(data, var_ref(limit_key), Var::new_int(value->Limit()));
+            data = mapinsert(data, var_ref(hits_key), Var::new_int(value->Hits()));
+            data = mapinsert(data, var_ref(misses_key), Var::new_int(value->Misses()));
+            data=mapinsert(data, var_ref(count_key), Var::new_int(value->Count()));
+            results.v.list[placeholder] = data;
         }
     return make_var_pack(results);
 }
