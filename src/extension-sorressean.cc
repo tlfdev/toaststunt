@@ -924,9 +924,33 @@ static package bf_strmsub(Var arglist, Byte next, void *vdata, Objid progr)
 static package bf_hostname(Var arglist, Byte next, void *vdata, Objid progr)
 {
     free_var(arglist);
-    char hostname[512]{0};
+    char hostname[512] {0};
     gethostname(hostname, sizeof(hostname));
     return make_var_pack(Var::new_string(hostname));
+}
+
+static package bf_filter_valid_objects(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    const int count = arglist.v.list[1].v.list[0].v.num;
+    vector<Objid> objects;
+    for (int i = 1; i <= count; ++i)
+        {
+            const auto obj = arglist.v.list[1].v.list[i];
+            if (obj.type != TYPE_OBJ)
+                continue;
+            if (valid(obj.v.obj))
+                objects.push_back(obj.v.obj);
+        }
+    free_var(arglist);
+
+    Var result = new_list(objects.size());
+    int i = 1;
+    for (const auto& obj:objects)
+        {
+            result.v.list[i] = Var::new_obj(obj);
+            i++;
+        }
+    return make_var_pack(result);
 }
 
 void register_sorressean_extensions()
@@ -957,5 +981,6 @@ void register_sorressean_extensions()
     register_function("ispunct", 1, 1, bf_ispunct, TYPE_STR);
     register_function("map_get_recursive", 2, 2, bf_map_get_recursive, TYPE_LIST, TYPE_MAP);
     register_function("strmsub", 2, 4, bf_strmsub, TYPE_STR, TYPE_LIST, TYPE_INT, TYPE_STR);
-register_function("hostname", 0, 0, bf_hostname);
+    register_function("hostname", 0, 0, bf_hostname);
+    register_function("filter_valid_objects", 1, 1, bf_filter_valid_objects, TYPE_LIST);
 }
