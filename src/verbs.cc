@@ -23,6 +23,7 @@
 #include "functions.h"
 #include "list.h"
 #include "log.h"
+#include "map.h"
 #include "match.h"
 #include "parse_cmd.h"
 #include "parser.h"
@@ -271,6 +272,10 @@ bf_delete_verb(Var arglist, Byte next, void *vdata, Objid progr)
 static package
 bf_verb_info(Var arglist, Byte next, void *vdata, Objid progr)
 {   /* (object, verb-desc) */
+    static const Var key_owner = str_dup_to_var("owner");
+    static const Var key_permissions = str_dup_to_var("permissions");
+    static const Var key_name = str_dup_to_var("name");
+
     Var obj = arglist.v.list[1];
     Var desc = arglist.v.list[2];
     db_verb_handle h;
@@ -295,10 +300,8 @@ bf_verb_info(Var arglist, Byte next, void *vdata, Objid progr)
     else if (!db_verb_allows(h, progr, VF_READ))
         return make_error_pack(E_PERM);
 
-    r = new_list(3);
-    r.v.list[1].type = TYPE_OBJ;
-    r.v.list[1].v.obj = db_verb_owner(h);
-    r.v.list[2].type = TYPE_STR;
+    r = new_map();
+    r = mapinsert(r, var_ref(key_owner), Var::new_obj(db_verb_owner(h)));
     s = perms;
     flags = db_verb_flags(h);
     if (flags & VF_READ)
@@ -310,10 +313,11 @@ bf_verb_info(Var arglist, Byte next, void *vdata, Objid progr)
     if (flags & VF_DEBUG)
         *s++ = 'd';
     *s = '\0';
-    r.v.list[2].v.str = str_dup(perms);
-    r.v.list[3].type = TYPE_STR;
-    r.v.list[3].v.str = str_ref(db_verb_names(h));
-
+    r = mapinsert(r, var_ref(key_permissions), Var::new_string(s));
+    Var name;
+    name.type = TYPE_STR;
+    name.v.str = str_ref(db_verb_names(h));
+r = mapinsert(r, var_ref(key_name), name);
     return make_var_pack(r);
 }
 
