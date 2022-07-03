@@ -313,7 +313,7 @@ bf_verb_info(Var arglist, Byte next, void *vdata, Objid progr)
     if (flags & VF_DEBUG)
         *s++ = 'd';
     *s = '\0';
-    r = mapinsert(r, var_ref(key_permissions), Var::new_string(s));
+    r = mapinsert(r, var_ref(key_permissions), Var::new_string(perms));
     Var name;
     name.type = TYPE_STR;
     name.v.str = str_ref(db_verb_names(h));
