@@ -45,13 +45,13 @@ typedef struct WaifPropdefs {
 extern void free_waif(Waif *);
 extern Waif *dup_waif(Waif *);
 extern enum error waif_get_prop(Waif *, const char *, Var *, Objid progr);
-extern enum error waif_put_prop(Waif *, const char *, const Var&, Objid progr);
+extern enum error waif_put_prop(Waif *, const char *, Var, Objid progr);
 extern int waif_bytes(Waif *);
 extern void waif_before_saving();
 extern void waif_after_saving();
 extern void waif_before_loading();
 extern void waif_after_loading();
-extern void write_waif(const Var&);
+extern void write_waif(Var);
 extern Var read_waif();
 extern void free_waif_propdefs(WaifPropdefs *);
 extern void waif_rename_propdef(Object *, const char *, const char *);
