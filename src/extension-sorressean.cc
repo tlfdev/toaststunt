@@ -23,6 +23,9 @@
 #include "utils.h" //free_var plus many others
 
 #include <boost/algorithm/clamp.hpp>
+#include <boost/algorithm/string/case_conv.hpp>
+#include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string/trim.hpp>
 #include <boost/accumulators/accumulators.hpp>
 #include <boost/accumulators/statistics/stats.hpp>
 #include <boost/accumulators/statistics/mean.hpp>
@@ -964,6 +967,169 @@ static package bf_generate_uuid(Var arglist, Byte next, void *vdata, Objid progr
     return make_var_pack(str_dup_to_var(result.c_str()));
 }
 
+static package bf_str_upper(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    auto value = string(arglist.v.list[1].v.str);
+    free_var(arglist);
+    boost::to_upper(value);
+    return make_var_pack(str_dup_to_var(value.c_str()));
+}
+
+static package bf_str_lower(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    auto value = string(arglist.v.list[1].v.str);
+    free_var(arglist);
+    boost::to_lower(value);
+    return make_var_pack(str_dup_to_var(value.c_str()));
+}
+
+static package bf_str_trim_left(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    auto value = string(arglist.v.list[1].v.str);
+    free_var(arglist);
+    boost::trim_left(value);
+    return make_var_pack(str_dup_to_var(value.c_str()));
+}
+
+static package bf_str_trim_right(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    auto value = string(arglist.v.list[1].v.str);
+    free_var(arglist);
+    boost::trim_right(value);
+    return make_var_pack(str_dup_to_var(value.c_str()));
+}
+
+static package bf_str_trim(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    auto value = string(arglist.v.list[1].v.str);
+    free_var(arglist);
+    boost::trim(value);
+    return make_var_pack(str_dup_to_var(value.c_str()));
+}
+
+static package bf_str_starts_with(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    const auto input = string(arglist.v.list[1].v.str);
+    const auto search = string(arglist.v.list[2].v.str);
+    const bool case_matters = (arglist.v.list[0].v.num == 3? arglist.v.num : false);
+    free_var(arglist);
+
+    bool result = false;
+    if (case_matters)
+        {
+            result = boost::starts_with(input, search);
+        }
+    else
+        {
+            result = boost::istarts_with(input, search);
+        }
+
+    return make_var_pack(Var::new_bool(result));
+}
+
+static package bf_str_ends_with(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    const auto input = string(arglist.v.list[1].v.str);
+    const auto search = string(arglist.v.list[2].v.str);
+    const bool case_matters = (arglist.v.list[0].v.num == 3? arglist.v.num : false);
+    free_var(arglist);
+
+    bool result = false;
+    if (case_matters)
+        {
+            result = boost::ends_with(input, search);
+        }
+    else
+        {
+            result = boost::iends_with(input, search);
+        }
+
+    return make_var_pack(Var::new_bool(result));
+}
+
+static package bf_sum(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    const auto length = arglist.v.list[1].v.list[0].v.num;
+    if (!length)
+        {
+            free_var(arglist);
+            return make_var_pack(Var::new_int(0));
+        }
+
+    bool decimal = false;
+    double result = 0;
+    for (int i = 1; i <= length; ++i)
+        {
+            const auto var_type = arglist.v.list[1].v.list[i].type;
+            if (var_type != TYPE_FLOAT && var_type != TYPE_INT)
+                {
+                    free_var(arglist);
+                    return make_error_pack(E_TYPE);
+                }
+            if (var_type == TYPE_FLOAT)
+                {
+                    decimal=true;
+                    result += arglist.v.list[1].v.list[i].v.fnum;
+                }
+            else
+                {
+                    result += arglist.v.list[1].v.list[i].v.num;
+                }
+        }
+
+    return (decimal?
+            make_var_pack(Var::new_float(result))
+            :make_var_pack(Var::new_int(result)));
+}
+
+static package bf_average(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    const auto length = arglist.v.list[1].v.list[0].v.num;
+    if (!length)
+        {
+            free_var(arglist);
+            return make_var_pack(Var::new_int(0));
+        }
+
+    double result = 0;
+    for (int i = 1; i <= length; ++i)
+        {
+            const auto var_type = arglist.v.list[1].v.list[i].type;
+            if (var_type != TYPE_FLOAT && var_type != TYPE_INT)
+                {
+                    free_var(arglist);
+                    return make_error_pack(E_TYPE);
+                }
+            if (var_type == TYPE_FLOAT)
+                {
+                    result += arglist.v.list[1].v.list[i].v.fnum;
+                }
+            else
+                {
+                    result += arglist.v.list[1].v.list[i].v.num;
+                }
+        }
+
+    return make_var_pack(Var::new_float(result/static_cast<double>(length)));
+}
+
+static package bf_str_capitalize(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    auto value = string(arglist.v.list[1].v.str);
+    free_var(arglist);
+
+    if (!value.length())
+        {
+            return make_var_pack(Var::new_string(""));
+        }
+    if (isalpha(value[0]))
+        {
+            value[0]=toupper(value[0]);
+        }
+
+    return make_var_pack(Var::new_string(value.c_str()));
+}
+
 void register_sorressean_extensions()
 {
     register_function("assoc", 2, 3, bf_assoc, TYPE_ANY, TYPE_LIST, TYPE_INT);
@@ -995,4 +1161,14 @@ void register_sorressean_extensions()
     register_function("hostname", 0, 0, bf_hostname);
     register_function("filter_valid_objects", 1, 1, bf_filter_valid_objects, TYPE_LIST);
     register_function("generate_uuid", 0, 0, bf_generate_uuid);
+    register_function("str_upper", 1, 1, bf_str_upper, TYPE_STR);
+    register_function("str_lower", 1, 1, bf_str_lower, TYPE_STR);
+    register_function("str_trim_left", 1, 1, bf_str_trim_left, TYPE_STR);
+    register_function("str_trim_right", 1, 1, bf_str_trim_right, TYPE_STR);
+    register_function("str_trim", 1, 1, bf_str_trim, TYPE_STR);
+    register_function("str_starts_with", 2, 3, bf_str_starts_with, TYPE_STR, TYPE_STR, TYPE_INT);
+    register_function("str_ends_with", 2, 3, bf_str_ends_with, TYPE_STR, TYPE_STR, TYPE_INT);
+    register_function("sum", 1, 1, bf_sum, TYPE_LIST);
+    register_function("average", 1, 1, bf_average, TYPE_LIST);
+    register_function("str_capitalize", 1, 1, bf_str_capitalize, TYPE_STR);
 }
