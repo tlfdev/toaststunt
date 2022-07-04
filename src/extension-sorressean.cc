@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <iterator>
 #include <sstream>
-#include <sstream>
 #include <string>
 #include <vector>
 #include <unordered_map>
@@ -34,6 +33,10 @@
 #include <boost/accumulators/statistics/skewness.hpp>
 #include <boost/accumulators/statistics/sum.hpp>
 #include <boost/accumulators/statistics/variance.hpp>
+#include <boost/uuid/uuid.hpp>            // uuid class
+#include <boost/uuid/uuid_generators.hpp> // generators
+#include <boost/uuid/uuid_io.hpp>         // streaming operators etc.
+#include <boost/lexical_cast.hpp>
 
 typedef int (*IsCharCallback)(int c);
 
@@ -953,6 +956,14 @@ static package bf_filter_valid_objects(Var arglist, Byte next, void *vdata, Obji
     return make_var_pack(result);
 }
 
+static package bf_generate_uuid(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    free_var(arglist);
+    boost::uuids::uuid uuid = boost::uuids::random_generator()();
+    const auto result = boost::lexical_cast<string>(uuid);
+    return make_var_pack(str_dup_to_var(result.c_str()));
+}
+
 void register_sorressean_extensions()
 {
     register_function("assoc", 2, 3, bf_assoc, TYPE_ANY, TYPE_LIST, TYPE_INT);
@@ -983,4 +994,5 @@ void register_sorressean_extensions()
     register_function("strmsub", 2, 4, bf_strmsub, TYPE_STR, TYPE_LIST, TYPE_INT, TYPE_STR);
     register_function("hostname", 0, 0, bf_hostname);
     register_function("filter_valid_objects", 1, 1, bf_filter_valid_objects, TYPE_LIST);
+    register_function("generate_uuid", 0, 0, bf_generate_uuid);
 }
