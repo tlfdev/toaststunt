@@ -169,6 +169,12 @@ static bool create_pool(const string& name, int limit)
 static package
 bf_cache_create_pool(Var arglist, Byte next, void *vdata, Objid progr)
 {
+    if (!is_wizard(progr))
+        {
+            free_var(arglist);
+            return make_error_pack(E_PERM);
+        }
+
     if (memo_strlen(arglist.v.list[1].v.str) == 0)
         {
             free_var(arglist);
@@ -191,6 +197,12 @@ bf_cache_create_pool(Var arglist, Byte next, void *vdata, Objid progr)
 static package
 bf_cache_stats(Var arglist, Byte next, void *vdata, Objid progr)
 {
+    if (!is_wizard(progr))
+        {
+            free_var(arglist);
+            return make_error_pack(E_PERM);
+        }
+
     free_var(arglist);
 
     const auto count = pools.size();
@@ -278,6 +290,12 @@ static CacheVar MooToCacheVar(const Var& v)
 static package
 bf_cache_get(Var arglist, Byte next, void *vdata, Objid progr)
 {
+    if (!is_wizard(progr))
+        {
+            free_var(arglist);
+            return make_error_pack(E_PERM);
+        }
+
     if (!memo_strlen(arglist.v.list[1].v.str) || !memo_strlen(arglist.v.list[2].v.str))
         {
             free_var(arglist);
@@ -344,6 +362,12 @@ static CacheMap MooToCache(const Var& data)
 static package
 bf_cache_set(Var arglist, Byte next, void *vdata, Objid progr)
 {
+    if (!is_wizard(progr))
+        {
+            free_var(arglist);
+            return make_error_pack(E_PERM);
+        }
+
     if (!memo_strlen(arglist.v.list[1].v.str) || !memo_strlen(arglist.v.list[2].v.str))
         {
             free_var(arglist);
@@ -371,6 +395,12 @@ bf_cache_set(Var arglist, Byte next, void *vdata, Objid progr)
 static package
 bf_cache_pools(Var arglist, Byte next, void *vdata, Objid progr)
 {
+    if (!is_wizard(progr))
+        {
+            free_var(arglist);
+            return make_error_pack(E_PERM);
+        }
+
     free_var(arglist);
 
     const auto count = pools.size();
@@ -393,6 +423,12 @@ bf_cache_pools(Var arglist, Byte next, void *vdata, Objid progr)
 static package
 bf_cache_flush(Var arglist, Byte next, void *vdata, Objid progr)
 {
+    if (!is_wizard(progr))
+        {
+            free_var(arglist);
+            return make_error_pack(E_PERM);
+        }
+
     if (!memo_strlen(arglist.v.list[1].v.str))
         {
             free_var(arglist);
