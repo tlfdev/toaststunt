@@ -392,7 +392,7 @@ make_error_pack(enum error err)
 }
 
 package
-make_raise_pack(enum error err, const char *msg, Var value)
+make_raise_pack(enum error err, const char *msg, const Var& value)
 {
     package p;
 
@@ -426,7 +426,7 @@ make_x_not_found_pack(enum error err, const char *msg, Objid the_object)
 }
 
 package
-make_var_pack(Var v)
+make_var_pack(const Var& v)
 {
     package p;
 
@@ -437,7 +437,7 @@ make_var_pack(Var v)
 }
 
 package
-no_var_pack(void)
+no_var_pack()
 {
     return make_var_pack(zero);
 }
