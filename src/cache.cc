@@ -166,6 +166,11 @@ static bool create_pool(const string& name, int limit)
     return true;
 }
 
+static void pool_destroy(const string& name)
+{
+    pools.erase(name);
+}
+
 static package
 bf_cache_create_pool(Var arglist, Byte next, void *vdata, Objid progr)
 {
@@ -493,8 +498,10 @@ bf_cache_keys(Var arglist, Byte next, void *vdata, Objid progr)
     const auto pool = string(arglist.v.list[1].v.str);
     if (!PoolExists(pool))
         {
+            free_var(arglist);
             return make_error_pack(E_INVARG);
         }
+    free_var(arglist);
 
     vector<string> keys;
     pools[pool]->Keys(keys);
@@ -509,6 +516,33 @@ bf_cache_keys(Var arglist, Byte next, void *vdata, Objid progr)
     return make_var_pack(result);
 }
 
+static package
+bf_cache_destroy(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    if (!is_wizard(progr))
+        {
+            free_var(arglist);
+            return make_error_pack(E_PERM);
+        }
+
+    if (!memo_strlen(arglist.v.list[1].v.str))
+        {
+            free_var(arglist);
+            return make_error_pack(E_INVARG);
+        }
+
+    const auto pool = string(arglist.v.list[1].v.str);
+    if (!PoolExists(pool))
+        {
+            free_var(arglist);
+            return make_error_pack(E_INVARG);
+        }
+
+    pool_destroy(pool);
+    return no_var_pack();
+}
+
+
 void register_lru_cache()
 {
     register_function("cache_create", 2, 2, bf_cache_create_pool, TYPE_STR, TYPE_INT);
@@ -519,4 +553,5 @@ void register_lru_cache()
     register_function("cache_flush", 1, 1, bf_cache_flush, TYPE_STR);
     register_function("cache_remove", 2, 2, bf_cache_remove, TYPE_STR, TYPE_STR);
     register_function("cache_keys", 1, 1, bf_cache_keys, TYPE_STR);
+    register_function("cache_destroy", 1, 1, bf_cache_destroy, TYPE_STR);
 }
