@@ -437,8 +437,76 @@ bf_cache_flush(Var arglist, Byte next, void *vdata, Objid progr)
 
     const auto pool = string(arglist.v.list[1].v.str);
     free_var(arglist);
+
+    if (!PoolExists(pool))
+        {
+            return make_error_pack(E_INVARG);
+        }
+
     pools[pool]->Flush();
     return make_var_pack(Var::new_int(1));
+}
+
+static package
+bf_cache_remove(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    if (!is_wizard(progr))
+        {
+            free_var(arglist);
+            return make_error_pack(E_PERM);
+        }
+
+    if (!memo_strlen(arglist.v.list[1].v.str) || !memo_strlen(arglist.v.list[2].v.str))
+        {
+            free_var(arglist);
+            return make_error_pack(E_INVARG);
+        }
+
+    const auto pool = string(arglist.v.list[1].v.str);
+    if (!PoolExists(pool))
+        {
+            free_var(arglist);
+            return make_error_pack(E_INVARG);
+        }
+
+    const auto key = string(arglist.v.list[2].v.str);
+    free_var(arglist);
+    const auto result = pools[pool]->Remove(key);
+    return make_var_pack(Var::new_int(result?1:0));
+}
+
+static package
+bf_cache_keys(Var arglist, Byte next, void *vdata, Objid progr)
+{
+    if (!is_wizard(progr))
+        {
+            free_var(arglist);
+            return make_error_pack(E_PERM);
+        }
+
+    if (!memo_strlen(arglist.v.list[1].v.str))
+        {
+            free_var(arglist);
+            return make_error_pack(E_INVARG);
+        }
+
+    const auto pool = string(arglist.v.list[1].v.str);
+    if (!PoolExists(pool))
+        {
+            return make_error_pack(E_INVARG);
+        }
+
+    vector<string> keys;
+    pools[pool]->Keys(keys);
+    const auto itEnd = keys.cend();
+    auto result = new_list(keys.size());
+    int i = 1;
+    for (auto it = keys.cbegin(); it < itEnd; ++it, ++i)
+        {
+            result.v.list[i] = str_dup_to_var((*it).c_str());
+        }
+
+    return make_var_pack(result);
 }
 
 void register_lru_cache()
@@ -449,4 +517,6 @@ void register_lru_cache()
     register_function("cache_set", 3, 3, bf_cache_set, TYPE_STR, TYPE_STR, TYPE_MAP);
     register_function("cache_pools", 0, 0, bf_cache_pools);
     register_function("cache_flush", 1, 1, bf_cache_flush, TYPE_STR);
+    register_function("cache_remove", 2, 2, bf_cache_remove, TYPE_STR, TYPE_STR);
+    register_function("cache_keys", 1, 1, bf_cache_keys, TYPE_STR);
 }

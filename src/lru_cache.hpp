@@ -111,5 +111,30 @@ public:
         m_lookup.clear();
     }
 
+    bool Remove(const K& key)
+    {
+        const auto it = m_lookup.find(key);
+        if (it == m_lookup.end())
+            {
+                return false;
+            }
+        const auto value = it->second;
+        m_lookup.erase(it);
+
+        const auto lit = std::find(m_items.cbegin(), m_items.cend(), value);
+        m_items.erase(lit);
+        return true;
+    }
+
+    void Keys(std::vector<std::string>& keysOut) const
+    {
+        keysOut.clear();
+        const auto itEnd = m_lookup.cbegin();
+        for (auto it = m_lookup.cbegin(); it != itEnd; ++it)
+            {
+                keysOut.push_back(it->first);
+            }
+    }
+
 };
 #endif
