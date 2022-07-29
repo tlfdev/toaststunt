@@ -129,7 +129,7 @@ public:
     void Keys(std::vector<std::string>& keysOut) const
     {
         keysOut.clear();
-        const auto itEnd = m_lookup.cbegin();
+        const auto itEnd = m_lookup.cend();
         for (auto it = m_lookup.cbegin(); it != itEnd; ++it)
             {
                 keysOut.push_back(it->first);
