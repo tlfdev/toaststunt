@@ -49,16 +49,21 @@ struct CacheVar
         type = CacheVarType::String;
     }
 
-    explicit CacheVar(int i)
+    /*
+    * Num and Objid are equal, so we need to have a way to know if this is an object.
+    */
+    CacheVar(Num i, bool object = false)
     {
-        v.i = i;
-        type = CacheVarType::Integer;
-    }
-
-    explicit CacheVar(Objid o)
-    {
-        v.o = o;
-        type = CacheVarType::Obj;
+        if (!object)
+            {
+                v.i = i;
+                type = CacheVarType::Integer;
+            }
+        else
+            {
+                v.o = i;
+                type = CacheVarType::Obj;
+            }
     }
 
     explicit CacheVar(double d)
@@ -280,7 +285,7 @@ static CacheVar MooToCacheVar(const Var& v)
         case TYPE_INT:
             return CacheVar(v.v.num);
         case TYPE_OBJ:
-            return CacheVar(v.v.obj);
+            return CacheVar(v.v.obj, true);
         case TYPE_BOOL:
             return CacheVar(v.v.truth);
         case TYPE_STR:
@@ -288,7 +293,7 @@ static CacheVar MooToCacheVar(const Var& v)
         case TYPE_FLOAT:
             return CacheVar(v.v.fnum);
         default: //we should never get here.
-            return CacheVar(0);
+            return CacheVar();
         }
 }
 
