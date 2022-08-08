@@ -428,7 +428,7 @@ value2str(const Var& value)
 }
 
 static int
-print_map_to_stream(Var key, Var value, void *sptr, int first)
+print_map_to_stream(const Var& key, const Var& value, void *sptr, int first)
 {
     Stream *s = (Stream *)sptr;
 

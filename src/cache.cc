@@ -450,7 +450,7 @@ bf_cache_get(Var arglist, Byte next, void *vdata, Objid progr)
 *When we set the cache values, we need to verify that they are valid. Otherwise we don't need to construct a cache map.
 * For now, this means a double loop through the map. This can potentially be simplified in future.
 */
-static int do_map_typechecks(Var key, Var value, void *data, int first)
+static int do_map_typechecks(const Var& key, const Var& value, void *data, int first)
 {
     if (key.type != TYPE_STR)
         {
@@ -507,7 +507,7 @@ string construct_namespace_key(const string& key, const vector<string>& keys)
     return st.str();
 }
 
-static int do_map_conversion(Var key, Var value, void *data, int first)
+static int do_map_conversion(const Var& key, const Var& value, void *data, int first)
 {
     ConvertData* cdata = static_cast<ConvertData*>(data);
     string cacheKey = construct_namespace_key(string(key.v.str), cdata->keys);

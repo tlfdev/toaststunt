@@ -1015,7 +1015,7 @@ bf_mapdelete(Var arglist, Byte next, void *vdata, Objid progr)
 }
 
 static int
-do_map_keys(Var key, Var value, void *data, int first)
+do_map_keys(const Var& key, const Var& value, void *data, int first)
 {
     Var *list = (Var *)data;
     *list = listappend(*list, var_ref(key));
@@ -1032,7 +1032,7 @@ bf_mapkeys(Var arglist, Byte next, void *vdata, Objid progr)
 }
 
 static int
-do_map_values(Var key, Var value, void *data, int first)
+do_map_values(const Var& key, const Var& value, void *data, int first)
 {
     Var *list = (Var *)data;
     *list = listappend(*list, var_ref(value));

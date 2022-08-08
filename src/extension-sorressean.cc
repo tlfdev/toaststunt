@@ -112,7 +112,7 @@ bf_assoc(Var arglist, Byte next, void *vdata, Objid progr)
     return make_var_pack(r);
 }
 
-static int do_maphasvalue(Var key, Var value, void *data, int first)
+static int do_maphasvalue(const Var& key, const Var& value, void *data, int first)
 {
     Var* search = (Var*)data;
     return equality(value, *search, 1);

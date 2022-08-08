@@ -422,7 +422,7 @@ struct do_closure {
 };
 
 static int
-do_map(Var key, Var value, void *data, int first)
+do_map(const Var& key, const Var& value, void *data, int first)
 {
     struct do_closure *dmc = (struct do_closure *)data;
 

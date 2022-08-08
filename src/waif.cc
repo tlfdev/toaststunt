@@ -226,7 +226,7 @@ alloc_waif_propvals(Waif *w, int clear)
 }
 
 static int
-map_refers_to(Var key, Var value, void *data, int first)
+map_refers_to(const Var& key, const Var& value, void *data, int first)
 {
     Var *new_var = (Var*)data;
     return refers_to(key, *new_var, true) || refers_to(value, *new_var, true);

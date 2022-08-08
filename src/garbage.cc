@@ -187,7 +187,7 @@ do_list(Var v, void *data, int first)
 }
 
 static int
-do_map(Var k, Var v, void *data, int first)
+do_map(const Var& k, const Var& v, void *data, int first)
 {
     gc_func *fp = (gc_func *)data;
     if (v.is_collection() && is_not_green(v))
