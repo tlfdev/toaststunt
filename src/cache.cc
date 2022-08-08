@@ -54,22 +54,16 @@ struct CacheVar
     CacheVarType type;
     union
     {
-        char* s;
         Objid o;
         double d;
         Num i;
         bool b;
     } v;
-
-    explicit CacheVar(const char* str)
-    {
-        v.s = strdup(str);
-        type = CacheVarType::String;
-    }
+        string s;
 
     explicit CacheVar(const string& str)
     {
-        v.s = strdup(str.c_str());
+        s = str;
         type = CacheVarType::String;
     }
 
@@ -102,14 +96,7 @@ struct CacheVar
         type = CacheVarType::Boolean;
     }
 
-    ~CacheVar()
-    {
-        if (type == CacheVarType::String && v.s != nullptr)
-            {
-                free(v.s);
-                v.s = nullptr;
-            }
-    }
+    ~CacheVar() = default;
 
     CacheVarType GetType() const
     {
@@ -123,7 +110,7 @@ struct CacheVar
         switch(type)
             {
             case CacheVarType::String:
-                return !strcmp(v.s, rhs.v.s);
+                return s == rhs.s;
             case CacheVarType::Integer:
                 return v.i == rhs.v.i;
             case CacheVarType::Obj:
@@ -150,7 +137,7 @@ struct CacheVar
         switch(val.type)
             {
             case CacheVarType::String:
-                v.s = strdup(val.v.s);
+s = val.s;
                 break;
             case CacheVarType::Integer:
                 v.i = val.v.i;
@@ -289,7 +276,7 @@ static optional<Var> CacheVarToMoo(const CacheVar& value)
     switch(type)
         {
         case CacheVarType::String:
-            return Var::new_string(value.v.s);
+            return Var::new_string(value.s.c_str());
         case CacheVarType::Integer:
             return Var::new_int(value.v.i);
         case CacheVarType::Obj:
