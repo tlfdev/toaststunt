@@ -4,10 +4,14 @@
 #include <cstring>
 #include <cstdlib>
 
+#include <algorithm>
 #include <memory>
 #include <optional>
+#include <queue>
+#include <sstream>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "config.h"
 #include "functions.h"
@@ -19,6 +23,26 @@
 #include "lru_cache.hpp"
 
 using namespace std;
+
+const static char ns_sep = '\\';
+
+static void TokenizeString(const string &str, vector<string> &tokens, const char& del)
+{
+    string::size_type lpos=str.find_first_not_of(del,0);
+    string::size_type pos=str.find_first_of(del,lpos);
+    if (pos == string::npos)
+        {
+            tokens.push_back(str);
+            return;
+        }
+//our loop for tokenizing:
+    while ((string::npos!=pos)||(string::npos!=lpos))
+        {
+            tokens.push_back(str.substr(lpos,(pos-lpos)));
+            lpos=str.find_first_not_of(del,pos);
+            pos=str.find_first_of(del,lpos);
+        }
+}
 
 /*
 *We need these values to store in cache.
@@ -147,7 +171,6 @@ struct CacheVar
 typedef unordered_map<string, CacheVar> CacheMap;
 typedef LRUCache<string, CacheMap> CacheType;
 typedef shared_ptr<CacheType> shared_pool_ptr;
-
 static unordered_map<string, shared_pool_ptr> pools;
 
 static const Var name_key = str_dup_to_var("name");
@@ -204,16 +227,42 @@ bf_cache_create_pool(Var arglist, Byte next, void *vdata, Objid progr)
     return make_var_pack(Var::new_int(result?1:0));
 }
 
+static Var pool_stats(const string& name, const shared_pool_ptr& value)
+{
+    Var data = new_map();
+    data =mapinsert(data, var_ref(name_key), Var::new_string(name.c_str()));
+    data = mapinsert(data, var_ref(limit_key), Var::new_int(value->Limit()));
+    data = mapinsert(data, var_ref(hits_key), Var::new_int(value->Hits()));
+    data = mapinsert(data, var_ref(misses_key), Var::new_int(value->Misses()));
+    data=mapinsert(data, var_ref(count_key), Var::new_int(value->Count()));
+    return data;
+}
+
 static package
 bf_cache_stats(Var arglist, Byte next, void *vdata, Objid progr)
 {
+    const int nargs = arglist.v.list[0].v.num;
     if (!is_wizard(progr))
         {
             free_var(arglist);
             return make_error_pack(E_PERM);
         }
-
+    const auto pool = (nargs == 1? string(arglist.v.list[1].v.str) : "");
     free_var(arglist);
+
+    if (nargs)
+        {
+//a pool name was provided, return it or raise E_INVARG.
+            const auto itEnd = pools.cend();
+            for (auto it = pools.cbegin(); it != itEnd; ++it)
+                {
+                    if (pool == it->first)
+                        {
+                            return make_var_pack(pool_stats(it->first, it->second));
+                        }
+                }
+            return make_error_pack(E_INVARG);
+        }
 
     const auto count = pools.size();
     Var results = new_list(count);
@@ -221,18 +270,11 @@ bf_cache_stats(Var arglist, Byte next, void *vdata, Objid progr)
         {
             return make_var_pack(results);
         }
-
     int placeholder = 1;
     const auto itEnd = pools.cend();
     for (auto it = pools.cbegin(); it != itEnd; ++it, ++placeholder)
         {
-            Var data = new_map();
-            data =mapinsert(data, var_ref(name_key), Var::new_string(it->first.c_str()));
-            const auto value = it->second;
-            data = mapinsert(data, var_ref(limit_key), Var::new_int(value->Limit()));
-            data = mapinsert(data, var_ref(hits_key), Var::new_int(value->Hits()));
-            data = mapinsert(data, var_ref(misses_key), Var::new_int(value->Misses()));
-            data=mapinsert(data, var_ref(count_key), Var::new_int(value->Count()));
+            auto data = pool_stats(it->first, it->second);
             results.v.list[placeholder] = data;
         }
     return make_var_pack(results);
@@ -262,20 +304,109 @@ static optional<Var> CacheVarToMoo(const CacheVar& value)
 }
 
 /*
+*When we're deconstructing our memory cache map, we might have keys like foo__bar, assuming __ is the ns separator.
+* In this case, we need to pull apart the nested maps.
+* The key at the end is the final var key, and all the data in the vector are the nested maps leading up to that key.
+*/
+struct NamespaceData
+{
+    vector<string> keys;
+    string key;
+};
+
+NamespaceData ConstructNamespaceDataFromKey(const string& value)
+{
+    NamespaceData nsdata;
+    TokenizeString(value, nsdata.keys, ns_sep);
+//if there are multiple tokens, we simply remove the last element and set it as the eventual key.
+//Otherwise we set the only key as the key, leaving the keys vector empty.
+    nsdata.key = nsdata.keys.back();
+    nsdata.keys.pop_back();
+    return nsdata;
+}
+
+/*
+*we need to create queue data to hold the key name, and the length of each key.
+*/
+struct QueueData
+{
+    string key;
+    unsigned int keylength;
+    QueueData(const string& k, int l):
+        key(k), keylength(l)
+    {
+    }
+};
+
+/*
+*QueueData comparison functor
+*/
+struct QueueDataComparison
+{
+    bool operator ()(const QueueData& l, const QueueData& r) const
+    {
+        return l.keylength < r.keylength;
+    }
+};
+typedef priority_queue<QueueData, vector<QueueData>, QueueDataComparison> pqdata;
+
+/*
 *Convert a map of CacheVars to a map of actual vars.
 */
-static Var CacheToMoo(const CacheMap& data)
+static Var CacheToMoo(CacheMap data)
 {
-    Var result = new_map();
-    for (const auto&item: data)
+    pqdata nsqueue;
+    for (const auto& item: data)
         {
-            const auto value = CacheVarToMoo(item.second);
-            if (!value.has_value())
-                continue;
-            const auto key = Var::new_string(item.first.c_str());
-            result = mapinsert(result, key, *value);
+            nsqueue.push(QueueData(item.first, count(item.first.cbegin(), item.first.cend(), ns_sep)));
         }
-    return result;
+    if (nsqueue.empty())
+        {
+            return new_map();
+        }
+
+    unordered_map<string, Var> maps;
+    Var topmap = new_map();
+    while (!nsqueue.empty())
+        {
+            const auto top = nsqueue.top();
+            nsqueue.pop();
+            const auto mooValue = CacheVarToMoo(data[top.key]);
+            if (!mooValue.has_value())
+                continue;
+
+            const auto nsdata = ConstructNamespaceDataFromKey(top.key);
+            if (top.keylength == 0)
+                {
+//no nested map.
+                    topmap = mapinsert(topmap, str_dup_to_var(nsdata.key.c_str()), *mooValue);
+                }
+            else
+                {
+                    const auto mapname = nsdata.keys.back();
+//assume you can only have one nested map.
+//if the map doesn't exist in our table, we need to make it.
+                    const auto position = maps.find(mapname);
+                    if (position == maps.end())
+                        {
+                            maps[mapname] = new_map();
+                        }
+                    maps[mapname] = mapinsert(maps[mapname], str_dup_to_var(nsdata.key.c_str()), *mooValue);
+                }
+        }
+//add any possible nested maps that were created (if they aren't empty) to our top map.
+    for (const auto& it:maps)
+        {
+            if (maplength(it.second) != 0)
+                {
+                    topmap = mapinsert(topmap, str_dup_to_var(it.first.c_str()), it.second);
+                }
+            else
+                {
+                    free_var(it.second);
+                }
+        }
+    return topmap;
 }
 
 static CacheVar MooToCacheVar(const Var& v)
@@ -339,6 +470,15 @@ static int do_map_typechecks(Var key, Var value, void *data, int first)
             return 1;
         }
 
+    if (value.type == TYPE_MAP)
+        {
+            const auto mapcheck = mapforeach(value, do_map_typechecks, nullptr);
+            if (mapcheck)
+                {
+                    return mapcheck;
+                }
+        }
+
     switch(value.type)
         {
         case TYPE_INT:
@@ -346,16 +486,58 @@ static int do_map_typechecks(Var key, Var value, void *data, int first)
         case TYPE_BOOL:
         case TYPE_STR:
         case TYPE_FLOAT:
+        case TYPE_MAP:
             return 0;
         default:
             return 1;
         }
 }
 
+/*
+*If we have maps in maps, the easiest way to condense them is to prepend the map key and store everything in one larger map.
+* We can unpack them later.
+* This structure is used to send data in the mapforeach that tracks all of our states as we descend (if we descend)
+*/
+struct ConvertData
+{
+    vector<string> keys;
+    CacheMap map;
+};
+
+string construct_namespace_key(const string& key, const vector<string>& keys)
+{
+    if (keys.empty())
+        {
+            return key;
+        }
+
+    stringstream st;
+    for (const auto& ns:keys)
+        {
+            st << ns << ns_sep;
+        }
+    st << key;
+    return st.str();
+}
+
 static int do_map_conversion(Var key, Var value, void *data, int first)
 {
-    CacheMap* map = (CacheMap*)data;
-    (*map)[string(key.v.str)] = MooToCacheVar(value);
+    ConvertData* cdata = static_cast<ConvertData*>(data);
+    string cacheKey = construct_namespace_key(string(key.v.str), cdata->keys);
+    if (count(cacheKey.cbegin(), cacheKey.cend(), ns_sep) > 1)
+        {
+            return 1;
+        }
+
+    if (value.type == TYPE_MAP)
+        {
+            cdata->keys.push_back(cacheKey);
+            mapforeach(value, do_map_conversion, static_cast<void*>(cdata));
+            cdata->keys.pop_back();
+            return 0;
+        }
+
+    cdata->map[cacheKey] = MooToCacheVar(value);
     return 0;
 }
 
@@ -364,9 +546,9 @@ static int do_map_conversion(Var key, Var value, void *data, int first)
 */
 static CacheMap MooToCache(const Var& data)
 {
-    CacheMap result;
-    mapforeach(data, do_map_conversion, &result);
-    return result;
+    ConvertData cdata;
+    mapforeach(data, do_map_conversion, static_cast<void*>(&cdata));
+    return cdata.map;
 }
 
 static package
@@ -385,7 +567,14 @@ bf_cache_set(Var arglist, Byte next, void *vdata, Objid progr)
         }
 
     const auto pool = string(arglist.v.list[1].v.str);
+
     const auto key = string(arglist.v.list[2].v.str);
+    if (count(key.cbegin(), key.cend(), ns_sep) > 0)
+        {
+            free_var(arglist);
+            return make_error_pack(E_INVARG);
+        }
+
     const auto mapcheck = mapforeach(arglist.v.list[3], do_map_typechecks, nullptr);
     if (mapcheck)
         {
@@ -551,7 +740,7 @@ bf_cache_destroy(Var arglist, Byte next, void *vdata, Objid progr)
 void register_lru_cache()
 {
     register_function("cache_create", 2, 2, bf_cache_create_pool, TYPE_STR, TYPE_INT);
-    register_function("cache_stats", 0, 0, bf_cache_stats);
+    register_function("cache_stats", 0, 1, bf_cache_stats, TYPE_STR);
     register_function("cache_get", 2, 2, bf_cache_get, TYPE_STR, TYPE_STR);
     register_function("cache_set", 3, 3, bf_cache_set, TYPE_STR, TYPE_STR, TYPE_MAP);
     register_function("cache_pools", 0, 0, bf_cache_pools);

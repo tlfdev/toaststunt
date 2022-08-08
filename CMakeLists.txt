@@ -53,8 +53,8 @@ set(SHARED_COMPILE_FLAGS "")
 set(CMAKE_C_FLAGS_RELEASE   "-march=native -flto -O3 ${CMAKE_C_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS}")
 set(CMAKE_CXX_FLAGS_RELEASE "-O3 -flto -march=native ${CMAKE_CXX_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS}")
 #make debugging easier.
-set(CMAKE_C_FLAGS_DEBUG "-march=native -O1 -Wall ${CMAKE_C_FLAGS_DEBUG} ${SHARED_COMPILE_FLAGS} -Wa,--gstabs -save-temps")
-set(CMAKE_CXX_FLAGS_DEBUG "-O1 -Wall -march=native ${CMAKE_CXX_FLAGS_DEBUG} ${SHARED_COMPILE_FLAGS} -Wa,--gstabs -save-temps")
+set(CMAKE_C_FLAGS_DEBUG "-march=native -Wall ${CMAKE_C_FLAGS_DEBUG} ${SHARED_COMPILE_FLAGS} -Wa,--gstabs -save-temps -O0")
+set(CMAKE_CXX_FLAGS_DEBUG "-march=native -Wall -march=native ${CMAKE_CXX_FLAGS_DEBUG} ${SHARED_COMPILE_FLAGS} -Wa,--gstabs -save-temps -O0")
 
 
 
