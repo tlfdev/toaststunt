@@ -136,5 +136,22 @@ public:
             }
     }
 
+    size_t Bytes() const noexcept
+    {
+        size_t result = 0;
+
+        for (const auto keyIterator:m_lookup)
+            {
+                result += keyIterator.first.length()+1;
+                for (const auto valueIterator:keyIterator.second)
+                    {
+                        result += valueIterator.first.length()+1;
+                        result += valueIterator.second.Bytes();
+                    }
+            }
+
+        return result;
+    }
+
 };
 #endif

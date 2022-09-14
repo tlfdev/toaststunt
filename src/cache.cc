@@ -59,7 +59,7 @@ struct CacheVar
         Num i;
         bool b;
     } v;
-        string s;
+    string s;
 
     explicit CacheVar(const string& str)
     {
@@ -137,7 +137,7 @@ struct CacheVar
         switch(val.type)
             {
             case CacheVarType::String:
-s = val.s;
+                s = val.s;
                 break;
             case CacheVarType::Integer:
                 v.i = val.v.i;
@@ -153,6 +153,32 @@ s = val.s;
                 break;
             }
     }
+
+    size_t Bytes() const noexcept
+    {
+        size_t result = sizeof(type);
+        switch(type)
+            {
+            case CacheVarType::String:
+                result += s.length()+1;
+                break;
+            case CacheVarType::Integer:
+                result += sizeof(v.i);
+                break;
+            case CacheVarType::Obj:
+                result += sizeof(v.o);
+                break;
+            case CacheVarType::Decimal:
+                result += sizeof(v.d);
+                break;
+            case CacheVarType::Boolean:
+                result += sizeof(v.b);
+                break;
+            default:
+                break;
+            }
+        return result;
+    }
 };
 
 typedef unordered_map<string, CacheVar> CacheMap;
@@ -165,6 +191,7 @@ static const Var hits_key = str_dup_to_var("hits");
 static const Var misses_key = str_dup_to_var("misses");
 static const Var limit_key = str_dup_to_var("limit");
 static const Var count_key = str_dup_to_var("count");
+static const Var bytes_key = str_dup_to_var("bytes");
 
 static bool PoolExists(const string& name)
 {
@@ -222,6 +249,7 @@ static Var pool_stats(const string& name, const shared_pool_ptr& value)
     data = mapinsert(data, var_ref(hits_key), Var::new_int(value->Hits()));
     data = mapinsert(data, var_ref(misses_key), Var::new_int(value->Misses()));
     data=mapinsert(data, var_ref(count_key), Var::new_int(value->Count()));
+    data=mapinsert(data, var_ref(bytes_key), Var::new_int(value->Bytes()));
     return data;
 }
 
