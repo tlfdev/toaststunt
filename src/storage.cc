@@ -76,7 +76,7 @@ mymalloc(unsigned size, const Memory_Type type)
         size = 1;
 
     const auto offs = refcount_overhead(type);
-    memptr = (char *) malloc(offs + size);
+    memptr = (char *) calloc(1, offs + size);
     if (!memptr) {
         sprintf(msg, "memory allocation (size %u) failed!", size);
         panic_moo(msg);
