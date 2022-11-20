@@ -27,6 +27,9 @@
 #include "utils.h"
 
 static inline int
+refcount_overhead(const Memory_Type type) __attribute__((const));
+
+static inline int
 refcount_overhead(const Memory_Type type)
 {
     /* These are the only allocation types that are addref()'d.
