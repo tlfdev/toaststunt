@@ -79,7 +79,7 @@ struct rbtrav {
     size_t top;         /* Top of stack */
 };
 
-static int
+static inline int
 node_compare(const rbnode *node1, const rbnode *node2, int case_matters)
 {
     return compare(node1->key, node2->key, case_matters);
@@ -107,8 +107,8 @@ is_red(const rbnode *root)
  *
  * `dir' is the direction to rotate (0 = left, 1 = right).
  */
-static rbnode *
-rbsingle(rbnode *root, int dir)
+static inline rbnode *
+rbsingle(rbnode *root, const int dir)
 {
     rbnode *save = root->link[!dir];
 
@@ -128,7 +128,7 @@ rbsingle(rbnode *root, int dir)
  * `dir' is the direction to rotate (0 = left, 1 = right).
  */
 static rbnode *
-rbdouble(rbnode *root, int dir)
+rbdouble(rbnode *root, const int dir)
 {
     root->link[!dir] = rbsingle(root->link[!dir], !dir);
 
@@ -140,7 +140,7 @@ rbdouble(rbnode *root, int dir)
  * data.  This function does not insert the new node into a tree.
  */
 static rbnode *
-new_node(rbtree *tree, Var& key, Var& value)
+new_node(const rbtree *tree, const Var& key, const Var& value)
 {
     rbnode *rn = (rbnode *)mymalloc(sizeof * rn, M_NODE);
 
@@ -218,7 +218,7 @@ rbdelete(rbtree *tree)
  * pointer if no data could be found.
  */
 static rbnode *
-rbfind(const rbtree *tree, const rbnode *node, int case_matters)
+rbfind(const rbtree *tree, const rbnode *node, const int case_matters)
 {
     rbnode *it = tree->root;
 
@@ -252,7 +252,7 @@ rbfind(const rbtree *tree, const rbnode *node, int case_matters)
  * pointer must be released with `rbtdelete'.
  */
 static rbtrav *
-rbseek(rbtree *tree, rbnode *node, int case_matters)
+rbseek(rbtree *tree, const rbnode *node, int case_matters)
 {
     rbtrav *trav = (rbtrav *)mymalloc(sizeof(rbtrav), M_TRAV);
 
@@ -261,7 +261,7 @@ rbseek(rbtree *tree, rbnode *node, int case_matters)
     trav->top = 0;
 
     while (trav->it != nullptr) {
-        int cmp = node_compare(trav->it, node, case_matters);
+        const int cmp = node_compare(trav->it, node, case_matters);
 
         if (cmp == 0)
             break;
@@ -299,22 +299,29 @@ rbinsert(rbtree *tree, rbnode *node)
 
         if (tree->root == nullptr)
             return 0;
-    } else {
-        rbnode head = {};   /* False tree root */
-        rbnode *g, *t;      /* Grandparent & parent */
-        rbnode *p, *q;      /* Iterator & parent */
-        int dir = 0, last = 0;
 
+    /* Make the root black for simplified logic */
+    tree->root->red = 0;
+    ++tree->size;
+
+    return 1;
+    } 
+
+        int dir = 0, last = 0;
+rbnode head = {};
         /* Set up our helpers */
-        t = &head;
-        g = p = nullptr;
-        q = t->link[1] = tree->root;
+        rbnode* t = &head;
+rbnode* g = nullptr;
+rbnode* p = nullptr;
+        rbnode* q = t->link[1] = tree->root;
 
         /* Search down the tree for a place to insert */
+bool inserted=false;
         for (;;) {
             if (q == nullptr) {
                 /* Insert a new node at the first null link */
                 p->link[dir] = q = new_node(tree, node->key, node->value);
+inserted=true;
 
                 if (q == nullptr)
                     return 0;
@@ -339,7 +346,7 @@ rbinsert(rbtree *tree, rbnode *node)
                Stop working if we inserted a node. This
                check also disallows duplicates in the tree
              */
-            if (node_compare(q, node, 0) == 0)
+            if (inserted)
                 break;
 
             last = dir;
@@ -355,7 +362,6 @@ rbinsert(rbtree *tree, rbnode *node)
 
         /* Update the root (it may be different) */
         tree->root = head.link[1];
-    }
 
     /* Make the root black for simplified logic */
     tree->root->red = 0;

@@ -27,10 +27,25 @@
 #include "utils.h"
 
 static inline int
-refcount_overhead(const Memory_Type type) __attribute__((const));
+refcount_overhead(const Memory_Type type);
+static inline int calculate_overhead(const Memory_Type type);
 
+static short overhead_values[M_ARRAY+1];
 static inline int
 refcount_overhead(const Memory_Type type)
+{
+return overhead_values[type];
+}
+
+void calculate_refcount_overheads()
+{
+for (int i = 0; i < M_ARRAY+1; ++i)
+{
+overhead_values[i] = calculate_overhead((Memory_Type)i);
+}
+}
+
+static inline int calculate_overhead(const Memory_Type type)
 {
     /* These are the only allocation types that are addref()'d.
      * As long as we're living on the wild side, avoid getting the

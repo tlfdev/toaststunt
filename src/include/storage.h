@@ -128,6 +128,7 @@ typedef enum Memory_Type {
     M_STRUCT, M_ARRAY
 } Memory_Type;
 
+extern void calculate_refcount_overheads();
 extern char *str_dup(const char *);
 extern const char *str_ref(const char *);
 
