@@ -1011,7 +1011,7 @@ static package bf_str_starts_with(Var arglist, Byte next, void *vdata, Objid pro
 {
     const auto input = string(arglist.v.list[1].v.str);
     const auto search = string(arglist.v.list[2].v.str);
-    const bool case_matters = (arglist.v.list[0].v.num == 3? arglist.v.num : false);
+    const bool case_matters = (arglist.v.list[0].v.num == 3? arglist.v.list[3].v.num != 0 : false);
     free_var(arglist);
 
     bool result = false;
@@ -1031,7 +1031,7 @@ static package bf_str_ends_with(Var arglist, Byte next, void *vdata, Objid progr
 {
     const auto input = string(arglist.v.list[1].v.str);
     const auto search = string(arglist.v.list[2].v.str);
-    const bool case_matters = (arglist.v.list[0].v.num == 3? arglist.v.num : false);
+    const bool case_matters = (arglist.v.list[0].v.num == 3? arglist.v.list[3].v.num != 0 : false);
     free_var(arglist);
 
     bool result = false;
@@ -1077,6 +1077,7 @@ static package bf_sum(Var arglist, Byte next, void *vdata, Objid progr)
                 }
         }
 
+    free_var(arglist);
     return (decimal?
             make_var_pack(Var::new_float(result))
             :make_var_pack(Var::new_int(result)));
@@ -1110,6 +1111,7 @@ static package bf_average(Var arglist, Byte next, void *vdata, Objid progr)
                 }
         }
 
+    free_var(arglist);
     return make_var_pack(Var::new_float(result/static_cast<double>(length)));
 }
 

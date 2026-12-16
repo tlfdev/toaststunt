@@ -18,6 +18,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <array>
+
 #include "config.h"
 #include "list.h"
 #include "options.h"
@@ -26,26 +28,11 @@
 #include "structures.h"
 #include "utils.h"
 
-static inline int
-refcount_overhead(const Memory_Type type);
-static inline int calculate_overhead(const Memory_Type type);
-
-static short overhead_values[M_ARRAY+1];
-static inline int
-refcount_overhead(const Memory_Type type)
-{
-return overhead_values[type];
-}
-
-void calculate_refcount_overheads()
-{
-for (int i = 0; i < M_ARRAY+1; ++i)
-{
-overhead_values[i] = calculate_overhead((Memory_Type)i);
-}
-}
-
-static inline int calculate_overhead(const Memory_Type type)
+/* The per-type header size is fixed at compile time, so the table is built
+ * as a constant. It must not depend on any runtime initialization: several
+ * file-scope variables allocate through mymalloc() before main() runs.
+ */
+static constexpr int calculate_overhead(const Memory_Type type)
 {
     /* These are the only allocation types that are addref()'d.
      * As long as we're living on the wild side, avoid getting the
@@ -82,6 +69,19 @@ static inline int calculate_overhead(const Memory_Type type)
 #endif
 
     return total;
+}
+
+static constexpr auto overhead_values = []() constexpr {
+    std::array<short, M_ARRAY + 1> values{};
+    for (int i = 0; i <= M_ARRAY; ++i)
+        values[i] = calculate_overhead((Memory_Type)i);
+    return values;
+}();
+
+static inline int
+refcount_overhead(const Memory_Type type)
+{
+    return overhead_values[type];
 }
 
 void *

@@ -1304,93 +1304,30 @@ do_test:
             break;
 
             case OP_GT:
+            case OP_GE:
+            case OP_LT:
+            case OP_LE:
             {
                 const Var rhs = POP();
                 const Var lhs = POP();
-                //this feels messy, but putting it in the switch statement more-so.
-                //we would need a way to break out of the switch statement and this case statement, which smells like a goto.
-                if ((rhs.type == TYPE_INT || rhs.type == TYPE_FLOAT) && (lhs.type == TYPE_INT || lhs.type == TYPE_FLOAT))
-                {
-                    const Var result = compare_numbers(lhs, rhs);
-                    free_var(rhs);
-                    free_var(lhs);
-                    if (result.is_error())
-                    {
-                        PUSH_ERROR(result.v.err);
-                        break;
-                    }
-                    else
-                    {
-                        PUSH(Var::new_int(result.v.num > 0));
-                        break;
-                    }
-                }
-                if (rhs.type != lhs.type || rhs.type == TYPE_LIST || rhs.type == TYPE_MAP)
-                {
-                    free_var(rhs);
-                    free_var(lhs);
-                    PUSH_TYPE_MISMATCH(1, rhs.type, lhs.type);
-                }
-                else
-                {
-                    int comparison = 0;
-                    switch (rhs.type)
-                    {
-                        case TYPE_INT:
-                        case TYPE_OBJ:
-                            comparison = compare_integers(lhs.v.obj, rhs.v.obj);
-                            break;
-                        case TYPE_ERR:
-                            comparison = ((int) lhs.v.err) - ((int) rhs.v.err);
-                            break;
-                        case TYPE_STR:
-                            comparison = strcasecmp(lhs.v.str, rhs.v.str);
-                            break;
-                        default:
-                            errlog("RUN: Impossible type in comparison: %d\n",
-                                   rhs.type);
-                            comparison = 0;
-                    }
-                free_var(lhs);
-                free_var(rhs);
-                PUSH(Var::new_int(comparison > 0));
-                }
-            }
-            break;
+                const var_type lhs_type = lhs.type;
+                const var_type rhs_type = rhs.type;
+                /* Negative, zero or positive as lhs is less than, equal to or greater than rhs. */
+                Num comparison = 0;
+                enum error numeric_error = E_NONE;
+                bool mismatched = false;
+                bool unordered = false;
 
-            case OP_GE:
-{
-                const Var rhs = POP();
-                const Var lhs = POP();
-                //this feels messy, but putting it in the switch statement more-so.
-                //we would need a way to break out of the switch statement and this case statement, which smells like a goto.
-                if ((rhs.type == TYPE_INT || rhs.type == TYPE_FLOAT) && (lhs.type == TYPE_INT || lhs.type == TYPE_FLOAT))
-                {
+                if ((rhs_type == TYPE_INT || rhs_type == TYPE_FLOAT) && (lhs_type == TYPE_INT || lhs_type == TYPE_FLOAT)) {
                     const Var result = compare_numbers(lhs, rhs);
-                    free_var(rhs);
-                    free_var(lhs);
                     if (result.is_error())
-                    {
-                        PUSH_ERROR(result.v.err);
-                        break;
-                    }
+                        numeric_error = result.v.err;
                     else
-                    {
-                        PUSH(Var::new_int(result.v.num >= 0));
-                        break;
-                    }
-                }
-                if (rhs.type != lhs.type || rhs.type == TYPE_LIST || rhs.type == TYPE_MAP)
-                {
-                    free_var(rhs);
-                    free_var(lhs);
-                    PUSH_TYPE_MISMATCH(1, rhs.type, lhs.type);
-                }
-                else
-                {
-                    int comparison = 0;
-                    switch (rhs.type)
-                    {
+                        comparison = result.v.num;
+                } else if (rhs_type != lhs_type) {
+                    mismatched = true;
+                } else {
+                    switch (rhs_type) {
                         case TYPE_OBJ:
                             comparison = compare_integers(lhs.v.obj, rhs.v.obj);
                             break;
@@ -1401,121 +1338,41 @@ do_test:
                             comparison = strcasecmp(lhs.v.str, rhs.v.str);
                             break;
                         default:
-                            errlog("RUN: Impossible type in comparison: %d\n",
-                                   rhs.type);
-                            comparison = 0;
+                            /* Same type on both sides, but not one that has an order (list, map, bool, waif, anon). */
+                            unordered = true;
+                            break;
                     }
-                free_var(lhs);
-                free_var(rhs);
-                PUSH(Var::new_int(comparison >= 0));
                 }
-            }
-            break;
 
-            case OP_LT:
-{
-                const Var rhs = POP();
-                const Var lhs = POP();
-                //this feels messy, but putting it in the switch statement more-so.
-                //we would need a way to break out of the switch statement and this case statement, which smells like a goto.
-                if ((rhs.type == TYPE_INT || rhs.type == TYPE_FLOAT) && (lhs.type == TYPE_INT || lhs.type == TYPE_FLOAT))
-                {
-                    const Var result = compare_numbers(lhs, rhs);
-                    free_var(rhs);
-                    free_var(lhs);
-                    if (result.is_error())
-                    {
-                        PUSH_ERROR(result.v.err);
-                        break;
-                    }
-                    else
-                    {
-                        PUSH(Var::new_int(result.v.num < 0));
-                        break;
-                    }
-                }
-                if (rhs.type != lhs.type || rhs.type == TYPE_LIST || rhs.type == TYPE_MAP)
-                {
-                    free_var(rhs);
-                    free_var(lhs);
-                    PUSH_TYPE_MISMATCH(1, rhs.type, lhs.type);
-                }
-                else
-                {
-                    int comparison = 0;
-                    switch (rhs.type)
-                    {
-                        case TYPE_OBJ:
-                            comparison = compare_integers(lhs.v.obj, rhs.v.obj);
-                            break;
-                        case TYPE_ERR:
-                            comparison = ((int) lhs.v.err) - ((int) rhs.v.err);
-                            break;
-                        case TYPE_STR:
-                            comparison = strcasecmp(lhs.v.str, rhs.v.str);
-                            break;
-                        default:
-                            errlog("RUN: Impossible type in comparison: %d\n",
-                                   rhs.type);
-                            comparison = 0;
-                    }
-                free_var(lhs);
                 free_var(rhs);
-                PUSH(Var::new_int(comparison < 0));
-                }
-            }
-            break;
+                free_var(lhs);
 
-            case OP_LE:
-{
-                const Var rhs = POP();
-                const Var lhs = POP();
-                //this feels messy, but putting it in the switch statement more-so.
-                //we would need a way to break out of the switch statement and this case statement, which smells like a goto.
-                if ((rhs.type == TYPE_INT || rhs.type == TYPE_FLOAT) && (lhs.type == TYPE_INT || lhs.type == TYPE_FLOAT))
-                {
-                    const Var result = compare_numbers(lhs, rhs);
-                    free_var(rhs);
-                    free_var(lhs);
-                    if (result.is_error())
-                    {
-                        PUSH_ERROR(result.v.err);
-                        break;
-                    }
-                    else
-                    {
-                        PUSH(Var::new_int(result.v.num <= 0));
-                        break;
-                    }
-                }
-                if (rhs.type != lhs.type || rhs.type == TYPE_LIST || rhs.type == TYPE_MAP)
-                {
-                    free_var(rhs);
-                    free_var(lhs);
-                    PUSH_TYPE_MISMATCH(1, rhs.type, lhs.type);
-                }
-                else
-                {
-                    int comparison = 0;
-                    switch (rhs.type)
-                    {
-                        case TYPE_OBJ:
-                            comparison = compare_integers(lhs.v.obj, rhs.v.obj);
+                if (numeric_error != E_NONE) {
+                    PUSH_ERROR(numeric_error);
+                } else if (mismatched) {
+                    PUSH_TYPE_MISMATCH(1, rhs_type, lhs_type);
+                } else if (unordered) {
+                    PUSH_TYPE_MISMATCH(5, rhs_type, TYPE_INT, TYPE_FLOAT, TYPE_OBJ, TYPE_STR, TYPE_ERR);
+                } else {
+                    bool ans = false;
+                    switch (op) {
+                        case OP_GT:
+                            ans = comparison > 0;
                             break;
-                        case TYPE_ERR:
-                            comparison = ((int) lhs.v.err) - ((int) rhs.v.err);
+                        case OP_GE:
+                            ans = comparison >= 0;
                             break;
-                        case TYPE_STR:
-                            comparison = strcasecmp(lhs.v.str, rhs.v.str);
+                        case OP_LT:
+                            ans = comparison < 0;
+                            break;
+                        case OP_LE:
+                            ans = comparison <= 0;
                             break;
                         default:
-                            errlog("RUN: Impossible type in comparison: %d\n",
-                                   rhs.type);
-                            comparison = 0;
+                            errlog("RUN: Impossible opcode in comparison ops: %d\n", op);
+                            break;
                     }
-                free_var(lhs);
-                free_var(rhs);
-                PUSH(Var::new_int(comparison <= 0));
+                    PUSH(Var::new_int(ans));
                 }
             }
             break;
@@ -2901,7 +2758,10 @@ else if (obj.type == TYPE_##t1) {           \
                         }
                         else
                         {
-                            const Var ans = Var::new_int(db_object_isa(lhs, rhs));
+                            /* An invalid object, or a waif whose class is gone, is not anything.
+                               db_object_isa() assumes the object exists, so it must not see one that doesn't. */
+                            const bool lhs_exists = lhs.type == TYPE_WAIF ? valid(lhs.v.waif->_class) : valid(lhs.v.obj);
+                            const Var ans = Var::new_int(lhs_exists && db_object_isa(lhs, rhs));
                             free_var(lhs);
                             free_var(rhs);
                             PUSH(ans);
@@ -3211,10 +3071,7 @@ run_interpreter(char raise, enum error e,
 #ifdef SAVE_FINISHED_TASKS
     postmortem = mapinsert(postmortem, var_ref(map_suspended), (ret == OUTCOME_BLOCKED ? Var::new_int(1) : Var::new_int(0))); // Task suspended?
     postmortem = mapinsert(postmortem, var_ref(map_time), total_cputime);
-    finished_tasks = listappend(finished_tasks, postmortem);
-
-    while (finished_tasks.v.list[0].v.num > server_int_option("finished_tasks_limit", SAVE_FINISHED_TASKS) && finished_tasks.v.list[0].v.num > 1)
-        finished_tasks = listdelete(finished_tasks, 1);
+    record_finished_task(postmortem, server_int_option("finished_tasks_limit", SAVE_FINISHED_TASKS));
 #endif /* SAVE_FINISHED_TASKS */
 
     free_str(verb);

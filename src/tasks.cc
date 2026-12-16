@@ -21,6 +21,7 @@
 #include <math.h>
 #include <string.h>
 #include <time.h>
+#include <vector>
 
 #include "config.h"
 #include "db.h"
@@ -234,7 +235,14 @@ static tqueue *idle_tqueues = nullptr, *active_tqueues = nullptr;
 static task *waiting_tasks = nullptr;   /* forked and suspended tasks */
 static ext_queue *external_queues = nullptr;
 #ifdef SAVE_FINISHED_TASKS
-Var finished_tasks = new_list(0);
+/* The log of finished tasks is a ring buffer, so that recording a task costs
+ * the same no matter how many are kept. The oldest entry is at
+ * `finished_oldest'; the list handed to the database is only built when
+ * finished_tasks() is called.
+ */
+static std::vector<Var> finished_ring;
+static size_t finished_oldest = 0;
+static size_t finished_count = 0;
 #endif
 
 /*
@@ -3024,7 +3032,58 @@ bf_finished_tasks(Var arglist, Byte next, void *vdata, Objid progr)
     if (!is_wizard(progr))
         return make_error_pack(E_PERM);
 
-    return make_var_pack(var_ref(finished_tasks));
+    return make_var_pack(finished_tasks_list());
+}
+
+/* Changes how many tasks the ring can hold, keeping the newest ones. */
+static void
+resize_finished_ring(const size_t capacity)
+{
+    const size_t keep = finished_count < capacity ? finished_count : capacity;
+    const size_t drop = finished_count - keep;
+    std::vector<Var> ring(capacity);
+
+    for (size_t i = 0; i < finished_count; i++) {
+        const Var entry = finished_ring[(finished_oldest + i) % finished_ring.size()];
+        if (i < drop)
+            free_var(entry);
+        else
+            ring[i - drop] = entry;
+    }
+
+    finished_ring.swap(ring);
+    finished_oldest = 0;
+    finished_count = keep;
+}
+
+void
+record_finished_task(Var entry, int limit)
+{
+    const size_t capacity = limit < 1 ? 1 : limit;
+
+    if (finished_ring.size() != capacity)
+        resize_finished_ring(capacity);
+
+    if (finished_count == capacity) {
+        /* Full: the new entry replaces the oldest one. */
+        free_var(finished_ring[finished_oldest]);
+        finished_ring[finished_oldest] = entry;
+        finished_oldest = (finished_oldest + 1) % capacity;
+    } else {
+        finished_ring[(finished_oldest + finished_count) % capacity] = entry;
+        finished_count++;
+    }
+}
+
+Var
+finished_tasks_list(void)
+{
+    Var r = new_list(finished_count);
+
+    for (size_t i = 0; i < finished_count; i++)
+        r.v.list[i + 1] = var_ref(finished_ring[(finished_oldest + i) % finished_ring.size()]);
+
+    return r;
 }
 #endif
 

@@ -3,31 +3,48 @@
 */
 #ifndef LRU_CACHE_HPP
 #define LRU_CACHE_HPP
-#include <algorithm>
+#include <cstddef>
+#include <iterator>
 #include <list>
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 template <typename K, typename V>
 class LRUCache
 {
 private:
+    typedef std::list<std::pair<K, V>> ItemList;
+
     int m_limit;
     int m_hits;
     int m_misses;
 
-    std::list<V> m_items;
-    std::unordered_map<K,V> m_lookup;
+    /*
+    * Items are kept in order of use: the front is the least recently used, the back is the most recently used.
+    * The lookup table maps each key to its position in the list, so finding, moving and removing an item never has to search the list.
+    */
+    ItemList m_items;
+    std::unordered_map<K, typename ItemList::iterator> m_lookup;
 
-    std::optional <V> Find(const K& key) const
+    void Touch(typename ItemList::iterator it)
     {
-        const auto it = m_lookup.find(key);
-        if (it == m_lookup.end())
+        m_items.splice(m_items.end(), m_items, it);
+    }
+
+    void Insert(const K& key, const V& value)
+    {
+        while (!m_items.empty() && m_items.size() >= static_cast<size_t>(m_limit))
             {
-                return {};
+//evict the least recently used item.
+                m_lookup.erase(m_items.front().first);
+                m_items.pop_front();
             }
-        return it->second;
+
+        m_items.emplace_back(key, value);
+        m_lookup[key] = std::prev(m_items.end());
     }
 
 public:
@@ -58,50 +75,39 @@ public:
 
     void Set(const K& key, const V& value)
     {
-        const auto oValue = Find(key);
-        if (!oValue.has_value())
+        const auto it = m_lookup.find(key);
+        if (it == m_lookup.end())
             {
-                m_items.push_back(value);
+                Insert(key, value);
+                return;
             }
-        m_lookup[key] = value;
+
+        it->second->second = value;
+        Touch(it->second);
     }
 
     std::optional<V> Get(const K& key)
     {
-        const auto oValue = Find(key);
-        if (!oValue.has_value())
+        const auto it = m_lookup.find(key);
+        if (it == m_lookup.end())
             {
                 m_misses++;
                 return {};
             }
 
         m_hits++;
-        const auto value = *oValue;
-        const auto it = find(m_items.cbegin(), m_items.cend(), value);
-        m_items.splice(m_items.end(), m_items, it);
-        return value;
+        Touch(it->second);
+        return it->second->second;
     }
 
     bool Add(const K& key, const V& value)
     {
-        const auto result = Find(key);
-        if (result.has_value())
+        if (m_lookup.find(key) != m_lookup.end())
             {
                 return false;
             }
 
-        if (m_items.size() >= m_limit)
-            {
-//remove the top value.
-                const auto cvalue = m_items.front();
-                m_items.pop_front();
-                m_items.push_back(cvalue);
-            }
-        else
-            {
-                m_lookup[key] = value;
-                m_items.push_back(value);
-            }
+        Insert(key, value);
         return true;
     }
 
@@ -118,21 +124,18 @@ public:
             {
                 return false;
             }
-        const auto value = it->second;
-        m_lookup.erase(it);
 
-        const auto lit = std::find(m_items.cbegin(), m_items.cend(), value);
-        m_items.erase(lit);
+        m_items.erase(it->second);
+        m_lookup.erase(it);
         return true;
     }
 
     void Keys(std::vector<std::string>& keysOut) const
     {
         keysOut.clear();
-        const auto itEnd = m_lookup.cend();
-        for (auto it = m_lookup.cbegin(); it != itEnd; ++it)
+        for (const auto& item:m_items)
             {
-                keysOut.push_back(it->first);
+                keysOut.push_back(item.first);
             }
     }
 
@@ -140,13 +143,13 @@ public:
     {
         size_t result = 0;
 
-        for (const auto keyIterator:m_lookup)
+        for (const auto& item:m_items)
             {
-                result += keyIterator.first.length()+1;
-                for (const auto valueIterator:keyIterator.second)
+                result += item.first.length()+1;
+                for (const auto& value:item.second)
                     {
-                        result += valueIterator.first.length()+1;
-                        result += valueIterator.second.Bytes();
+                        result += value.first.length()+1;
+                        result += value.second.Bytes();
                     }
             }
 

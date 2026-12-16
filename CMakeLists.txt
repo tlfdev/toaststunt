@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.2)
+cmake_minimum_required(VERSION 3.10)
 set(VERSION_MAJOR 2)
 set(VERSION_MINOR 8)
 set(VERSION_RELEASE 0)
@@ -31,8 +31,10 @@ include_directories(${CMAKE_BINARY_DIR})
 if(CMAKE_CONFIGURATION_TYPES)
     list(APPEND CMAKE_CONFIGURATION_TYPES Warn)
     list(APPEND CMAKE_CONFIGURATION_TYPES LeakCheck)
+    list(APPEND CMAKE_CONFIGURATION_TYPES PGOGenerate)
+    list(APPEND CMAKE_CONFIGURATION_TYPES PGOUse)
 else()
-    set(allowableBuildTypes Release Debug Warn LeakCheck)
+    set(allowableBuildTypes Release Debug Warn LeakCheck PGOGenerate PGOUse)
     set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "${allowableBuildTypes}")
     if(NOT CMAKE_BUILD_TYPE)
         set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
@@ -46,33 +48,38 @@ option(ONLY_32_BITS "Use 32-bit integers instead of 64-bit." OFF)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_C_STANDARD 11)
 
-# These flags are shared by the RELEASE and WARN build types.
-set(SHARED_COMPILE_FLAGS "-db")
-
 # The default for non-developers: Optimization enabled and all warnings silenced.
-set(CMAKE_C_FLAGS_RELEASE   "-march=native -flto -O3 ${CMAKE_C_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS}")
-set(CMAKE_CXX_FLAGS_RELEASE "-O3 -flto -march=native ${CMAKE_CXX_FLAGS_RELEASE} ${SHARED_COMPILE_FLAGS}")
+set(CMAKE_C_FLAGS_RELEASE   "-march=native -flto -O3 ${CMAKE_C_FLAGS_RELEASE}")
+set(CMAKE_CXX_FLAGS_RELEASE "-O3 -flto -march=native ${CMAKE_CXX_FLAGS_RELEASE}")
 #make debugging easier.
-set(CMAKE_C_FLAGS_DEBUG "-march=native -Wall ${CMAKE_C_FLAGS_DEBUG} ${SHARED_COMPILE_FLAGS} -Og")
-set(CMAKE_CXX_FLAGS_DEBUG "-march=native -Wall -march=native ${CMAKE_CXX_FLAGS_DEBUG} ${SHARED_COMPILE_FLAGS} -Og")
-
-
+set(CMAKE_C_FLAGS_DEBUG "-march=native -Wall ${CMAKE_C_FLAGS_DEBUG} -Og")
+set(CMAKE_CXX_FLAGS_DEBUG "-march=native -Wall ${CMAKE_CXX_FLAGS_DEBUG} -Og")
 
 # The normal LambdaMOO way: Optimizations and warnings enabled
-set(CMAKE_C_FLAGS_WARN   "${SHARED_COMPILE_FLAGS} -Wall -Wno-unused-parameter -Wno-sign-compare -Wno-switch")
+set(CMAKE_C_FLAGS_WARN   "-O2 -Wall -Wno-unused-parameter -Wno-sign-compare -Wno-switch")
 set(CMAKE_CXX_FLAGS_WARN "${CMAKE_C_FLAGS_WARN}")
 
-# Check for memory leaks: Minimal optimizations, debug enabled, and sanitize address
-# fsanitize options: address, undefined
-set(CMAKE_C_FLAGS_LEAKCHECK  "-O0 -g -fsanitize=undefined -fno-omit-frame-pointer -fno-optimize-sibling-calls")
+# Check for memory errors and leaks: No optimization, debug enabled, and the address and undefined behaviour sanitizers.
+set(CMAKE_C_FLAGS_LEAKCHECK  "-O0 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-optimize-sibling-calls")
 set(CMAKE_CXX_FLAGS_LEAKCHECK "${CMAKE_C_FLAGS_LEAKCHECK}")
 if(CMAKE_BUILD_TYPE MATCHES "LeakCheck")
-    set(EXTRA_LINKER_FLAGS "-fsanitize=undefined")
+    set(EXTRA_LINKER_FLAGS "-fsanitize=address,undefined")
 endif()
 
-string(TOUPPER ${CMAKE_BUILD_TYPE} CMAKE_BUILD_TYPE_UPPER)
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${CMAKE_BUILD_TYPE_UPPER}}")
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${CMAKE_BUILD_TYPE_UPPER}}")
+# Profile-guided optimization, a Release build tuned by how the server actually runs. It takes two builds in the SAME build directory:
+#   1. cmake -DCMAKE_BUILD_TYPE=PGOGenerate .. && make
+#      Run the server on a typical workload, then shut it down cleanly (the profile is written when the process exits normally).
+#   2. cmake -DCMAKE_BUILD_TYPE=PGOUse .. && make
+# The profile is kept in PGO_PROFILE_DIR. It has to be collected again when the source changes much.
+set(PGO_PROFILE_DIR "${CMAKE_BINARY_DIR}/pgo-profile" CACHE PATH "Where profile-guided optimization data is written and read.")
+set(CMAKE_C_FLAGS_PGOGENERATE   "${CMAKE_C_FLAGS_RELEASE} -fprofile-generate=${PGO_PROFILE_DIR} -fprofile-update=atomic")
+set(CMAKE_CXX_FLAGS_PGOGENERATE "${CMAKE_CXX_FLAGS_RELEASE} -fprofile-generate=${PGO_PROFILE_DIR} -fprofile-update=atomic")
+# -fprofile-correction tolerates counts made inconsistent by threads; -Wno-missing-profile silences files the workload never reached.
+set(CMAKE_C_FLAGS_PGOUSE   "${CMAKE_C_FLAGS_RELEASE} -fprofile-use=${PGO_PROFILE_DIR} -fprofile-correction -Wno-missing-profile")
+set(CMAKE_CXX_FLAGS_PGOUSE "${CMAKE_CXX_FLAGS_RELEASE} -fprofile-use=${PGO_PROFILE_DIR} -fprofile-correction -Wno-missing-profile")
+if(CMAKE_BUILD_TYPE MATCHES "PGOUse" AND NOT EXISTS "${PGO_PROFILE_DIR}")
+    message(WARNING "PGOUse build, but there is no profile in ${PGO_PROFILE_DIR}. Build and run a PGOGenerate build in this directory first.")
+endif()
 
 # Compatibility Checks Galore
 include(CheckStructHasMember)
@@ -88,7 +95,7 @@ check_function_exists(waitpid HAVE_WAITPID)
 check_function_exists(wait2 HAVE_WAIT2)
 check_function_exists(wait3 HAVE_WAIT3)
 check_function_exists(strftime HAVE_STRFTIME)
-check_function_exists(sigemptyset HAVE_SIGEMPTYset)
+check_function_exists(sigemptyset HAVE_SIGEMPTYSET)
 check_function_exists(sigrelse HAVE_SIGRELSE)
 check_function_exists(lrand48 HAVE_LRAND48)
 check_function_exists(random HAVE_RANDOM)
@@ -109,6 +116,7 @@ set(KEYWORDS ${CMAKE_BINARY_DIR}/keywords.cc)
 add_custom_command(
     OUTPUT ${KEYWORDS}
     COMMAND ${gperf_EXECUTABLE} --language=C++ --ignore-case --readonly-tables --struct-type --omit-struct-type --key-positions=1,3,$$ ${CMAKE_SOURCE_DIR}/src/keywords.gperf  > ${CMAKE_BINARY_DIR}/keywords.cc
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/keywords.gperf
     COMMENT "Generating keywords.cc")
 
 # version_options.h
@@ -286,5 +294,8 @@ if(NOT APPLE)
 endif()
 
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
-message(STATUS "C flags: ${CMAKE_C_FLAGS}")
-message(STATUS "CXX flags: ${CMAKE_CXX_FLAGS}")
+if(CMAKE_BUILD_TYPE)
+    string(TOUPPER "${CMAKE_BUILD_TYPE}" CMAKE_BUILD_TYPE_UPPER)
+    message(STATUS "C flags: ${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${CMAKE_BUILD_TYPE_UPPER}}")
+    message(STATUS "CXX flags: ${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${CMAKE_BUILD_TYPE_UPPER}}")
+endif()

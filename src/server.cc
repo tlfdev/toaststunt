@@ -1860,7 +1860,6 @@ int waif_conversion_type = _TYPE_WAIF;    /* For shame. We can remove this somed
 int
 main(int argc, char **argv)
 {
-calculate_refcount_overheads();
     this_program = str_dup(argv[0]);
     const char *log_file = nullptr;
     const char *script_file = nullptr;

@@ -102,7 +102,12 @@ extern int current_task_id;
 extern bool threading_active;
 extern int last_input_task_id(Objid player);
 #ifdef SAVE_FINISHED_TASKS
-extern Var finished_tasks;
+/* Adds `entry' (which is consumed) to the log of finished tasks, keeping at
+ * most `limit' entries (and always at least one).
+ */
+extern void record_finished_task(Var entry, int limit);
+/* Returns a new list of the logged tasks, oldest first. */
+extern Var finished_tasks_list(void);
 #endif
 
 extern void write_task_queue(void);

@@ -26,29 +26,14 @@ using namespace std;
 
 const static char ns_sep = '\\';
 
-static void TokenizeString(const string &str, vector<string> &tokens, const char& del)
-{
-    string::size_type lpos=str.find_first_not_of(del,0);
-    string::size_type pos=str.find_first_of(del,lpos);
-    if (pos == string::npos)
-        {
-            tokens.push_back(str);
-            return;
-        }
-//our loop for tokenizing:
-    while ((string::npos!=pos)||(string::npos!=lpos))
-        {
-            tokens.push_back(str.substr(lpos,(pos-lpos)));
-            lpos=str.find_first_not_of(del,pos);
-            pos=str.find_first_of(del,lpos);
-        }
-}
-
 /*
 *We need these values to store in cache.
 * They are essentially simplified Var types.
 */
-enum class CacheVarType {String, Integer, Obj, Decimal, Boolean};
+/*
+* EmptyMap marks a nested map with nothing in it, so that it survives being stored and fetched.
+*/
+enum class CacheVarType {String, Integer, Obj, Decimal, Boolean, EmptyMap};
 struct CacheVar
 {
     CacheVarType type;
@@ -96,6 +81,13 @@ struct CacheVar
         type = CacheVarType::Boolean;
     }
 
+    static CacheVar EmptyMap()
+    {
+        CacheVar result;
+        result.type = CacheVarType::EmptyMap;
+        return result;
+    }
+
     ~CacheVar() = default;
 
     CacheVarType GetType() const
@@ -119,6 +111,8 @@ struct CacheVar
                 return v.d == rhs.v.d;
             case CacheVarType::Boolean:
                 return v.b == rhs.v.b;
+            case CacheVarType::EmptyMap:
+                return true;
             default:
                 return false;
             }
@@ -150,6 +144,8 @@ struct CacheVar
                 break;
             case CacheVarType::Boolean:
                 v.b = val.v.b;
+                break;
+            default:
                 break;
             }
     }
@@ -313,31 +309,11 @@ static optional<Var> CacheVarToMoo(const CacheVar& value)
             return Var::new_float(value.v.d);
         case CacheVarType::Boolean:
             return Var::new_bool(value.v.b);
+        case CacheVarType::EmptyMap:
+            return new_map();
         default:
             return {};
         }
-}
-
-/*
-*When we're deconstructing our memory cache map, we might have keys like foo__bar, assuming __ is the ns separator.
-* In this case, we need to pull apart the nested maps.
-* The key at the end is the final var key, and all the data in the vector are the nested maps leading up to that key.
-*/
-struct NamespaceData
-{
-    vector<string> keys;
-    string key;
-};
-
-NamespaceData ConstructNamespaceDataFromKey(const string& value)
-{
-    NamespaceData nsdata;
-    TokenizeString(value, nsdata.keys, ns_sep);
-//if there are multiple tokens, we simply remove the last element and set it as the eventual key.
-//Otherwise we set the only key as the key, leaving the keys vector empty.
-    nsdata.key = nsdata.keys.back();
-    nsdata.keys.pop_back();
-    return nsdata;
 }
 
 /*
@@ -390,23 +366,24 @@ static Var CacheToMoo(CacheMap data)
             if (!mooValue.has_value())
                 continue;
 
-            const auto nsdata = ConstructNamespaceDataFromKey(top.key);
-            if (top.keylength == 0)
+//A key holding the separator is "mapname<sep>key", for a value inside a nested map. Only one level of nesting is stored.
+            const auto sep = top.key.find(ns_sep);
+            if (sep == string::npos)
                 {
 //no nested map.
-                    topmap = mapinsert(topmap, str_dup_to_var(nsdata.key.c_str()), *mooValue);
+                    topmap = mapinsert(topmap, str_dup_to_var(top.key.c_str()), *mooValue);
                 }
             else
                 {
-                    const auto mapname = nsdata.keys.back();
-//assume you can only have one nested map.
+                    const auto mapname = top.key.substr(0, sep);
+                    const auto key = top.key.substr(sep + 1);
 //if the map doesn't exist in our table, we need to make it.
                     const auto position = maps.find(mapname);
                     if (position == maps.end())
                         {
                             maps[mapname] = new_map();
                         }
-                    maps[mapname] = mapinsert(maps[mapname], str_dup_to_var(nsdata.key.c_str()), *mooValue);
+                    maps[mapname] = mapinsert(maps[mapname], str_dup_to_var(key.c_str()), *mooValue);
                 }
         }
 //add any possible nested maps that were created (if they aren't empty) to our top map.
@@ -477,21 +454,25 @@ bf_cache_get(Var arglist, Byte next, void *vdata, Objid progr)
 /*
 *When we set the cache values, we need to verify that they are valid. Otherwise we don't need to construct a cache map.
 * For now, this means a double loop through the map. This can potentially be simplified in future.
+* The check returns one of the values below. The data pointer is null for the top map and non-null while inside a nested map.
 */
+static int nested_marker = 0;
+static const int map_check_ok = 0;
+static const int map_check_bad_type = 1;
+//a key holds the namespace separator, or maps are nested more than one deep.
+static const int map_check_bad_layout = 2;
+
 static int do_map_typechecks(const Var& key, const Var& value, void *data, int first)
 {
+    const bool nested = (data != nullptr);
     if (key.type != TYPE_STR)
         {
-            return 1;
+            return map_check_bad_type;
         }
 
-    if (value.type == TYPE_MAP)
+    if (strchr(key.v.str, ns_sep) != nullptr)
         {
-            const auto mapcheck = mapforeach(value, do_map_typechecks, nullptr);
-            if (mapcheck)
-                {
-                    return mapcheck;
-                }
+            return map_check_bad_layout;
         }
 
     switch(value.type)
@@ -501,10 +482,15 @@ static int do_map_typechecks(const Var& key, const Var& value, void *data, int f
         case TYPE_BOOL:
         case TYPE_STR:
         case TYPE_FLOAT:
+            return map_check_ok;
         case TYPE_MAP:
-            return 0;
+            if (nested)
+                {
+                    return map_check_bad_layout;
+                }
+            return mapforeach(value, do_map_typechecks, static_cast<void*>(&nested_marker));
         default:
-            return 1;
+            return map_check_bad_type;
         }
 }
 
@@ -546,6 +532,11 @@ static int do_map_conversion(const Var& key, const Var& value, void *data, int f
 
     if (value.type == TYPE_MAP)
         {
+            if (maplength(value) == 0)
+                {
+                    cdata->map[cacheKey] = CacheVar::EmptyMap();
+                    return 0;
+                }
             cdata->keys.push_back(cacheKey);
             mapforeach(value, do_map_conversion, static_cast<void*>(cdata));
             cdata->keys.pop_back();
@@ -591,10 +582,10 @@ bf_cache_set(Var arglist, Byte next, void *vdata, Objid progr)
         }
 
     const auto mapcheck = mapforeach(arglist.v.list[3], do_map_typechecks, nullptr);
-    if (mapcheck)
+    if (mapcheck != map_check_ok)
         {
             free_var(arglist);
-            return make_error_pack(E_TYPE);
+            return make_error_pack(mapcheck == map_check_bad_type ? E_TYPE : E_INVARG);
         }
     const auto mapValue = MooToCache(arglist.v.list[3]);
     free_var(arglist);
@@ -747,6 +738,7 @@ bf_cache_destroy(Var arglist, Byte next, void *vdata, Objid progr)
             return make_error_pack(E_INVARG);
         }
 
+    free_var(arglist);
     pool_destroy(pool);
     return no_var_pack();
 }
